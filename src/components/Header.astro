@@ -1,0 +1,22 @@
+---
+import { sections, hrefFor } from '../content/sections';
+const current = Astro.url.pathname;
+const main = sections.filter(({ slug }) => ['about', 'fatherhood-files', 'get-involved'].includes(slug));
+const extra = sections.filter((section) => !main.some(({ slug }) => slug === section.slug) && section.slug !== 'the-guide');
+---
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="wordmark" href="/" aria-current={current === '/' ? 'page' : undefined}>Righteous<span>Society</span></a>
+    <nav class="primary" aria-label="Main navigation">
+      {main.map(({ slug, title }) => <a class="desktop-link" href={hrefFor(slug)} aria-current={current === hrefFor(slug) ? 'page' : undefined}>{title}</a>)}
+      <details class="menu">
+        <summary>Explore <span aria-hidden="true">+</span></summary>
+        <ul>
+          {[...main, ...extra].map(({ slug, title }) => <li class:list={[{ 'mobile-link': main.some((item) => item.slug === slug) }]}><a href={hrefFor(slug)} aria-current={current === hrefFor(slug) ? 'page' : undefined}>{title}</a></li>)}
+        </ul>
+      </details>
+      <a class="button button-small" href="/the-guide/" aria-current={current === '/the-guide/' ? 'page' : undefined}>THE GUIDE</a>
+    </nav>
+  </div>
+</header>

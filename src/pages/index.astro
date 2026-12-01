@@ -1,0 +1,60 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { featured, hrefFor } from '../content/sections';
+---
+<SiteLayout title="Where fathers find their way" description="Righteous Society helps fathers strengthen relationships with their children and find education, resources, and community support.">
+  <section class="hero">
+    <img class="hero-photo" src="/images/fatherhood-road.webp" alt="A father and child walking hand in hand toward a city skyline at sunset" width="1536" height="1024" fetchpriority="high" />
+    <div class="wrap hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow">Righteous Society</p>
+        <h1>Where fathers<br /> find their <em>way.</em></h1>
+        <p>Practical resources, mentorship, and community for fathers building stronger relationships with their children.</p>
+        <div class="actions">
+          <a class="button" href="/the-guide/">Explore THE GUIDE</a>
+          <a class="button button-outline" href="#resources">Browse resources</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="wrap guide-callout" aria-labelledby="guide-heading">
+    <div class="guide-feature">
+      <div>
+        <p class="eyebrow">Fatherhood guidance</p>
+        <h2 id="guide-heading">THE GUIDE</h2>
+        <p>Have a question about co-parenting, finding local support, or reconnecting with your child? Explore a sample question and find a place to start.</p>
+        <a class="button" href="/the-guide/">Try the interactive preview</a>
+      </div>
+      <div class="guide-choices">
+        <h3>Explore a topic</h3>
+        <ul>
+          <li><a href="/the-guide/#parenting">Parenting and co-parenting</a></li>
+          <li><a href="/the-guide/#court">Custody and family court</a></li>
+          <li><a href="/the-guide/#relationships">Father-child relationships</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <section class="wrap mission" aria-labelledby="mission">
+    <p class="eyebrow">Our mission</p>
+    <div>
+      <h2 id="mission">Stronger relationships start with support.</h2>
+      <p>Righteous Society helps fathers navigate fatherhood, strengthen relationships with their children, and work through personal challenges. We’re building a place to find education, mentorship, and community support.</p>
+      <a class="text-link" href="/about/">About Righteous Society</a>
+    </div>
+  </section>
+  <section class="resources" id="resources" aria-labelledby="resource-heading">
+    <div class="wrap">
+      <p class="eyebrow">Featured resources</p>
+      <h2 id="resource-heading">Find your starting point.</h2>
+      <div class="resource-grid">
+        {featured.map(({ slug, title, description }) => (
+          <article class="resource-card">
+            <h3><a href={hrefFor(slug)}>{title}</a></h3>
+            <p>{description}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+</SiteLayout>
