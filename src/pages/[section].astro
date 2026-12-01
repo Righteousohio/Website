@@ -16,7 +16,7 @@ const { section } = Astro.props;
     <h1>{section.title}</h1>
     <p class="lede">{section.description}</p>
     <div class="notice">
-      <p>{section.slug === 'about' ? 'Leadership information will be added here as the site develops.' : 'This section is in development.'}</p>
+      <p>{section.slug === 'about' ? 'Leadership information will be added here as the site develops.' : section.slug === 'contact' ? 'Public contact email coming soon.' : 'This section is in development.'}</p>
       <a class="text-link" href="/#resources">Explore the resource sections</a>
     </div>
   </section>

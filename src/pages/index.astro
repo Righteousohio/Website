@@ -2,18 +2,38 @@
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { featured, hrefFor } from '../content/sections';
 ---
-<SiteLayout title="Where fathers find their way" description="Righteous Society helps fathers navigate fatherhood, strengthen relationships with their children, and find education, resources, and community support.">
+<SiteLayout title="Where fathers find their way" description="Righteous Society helps fathers strengthen relationships with their children and find education, resources, and community support.">
   <section class="hero">
-    <div class="hero-copy">
-      <p class="eyebrow">A nonprofit for fathers</p>
-      <h1>Where fathers<br />find their way.</h1>
-      <p>Find practical resources and a community that understands what it takes to show up for your children and yourself.</p>
-      <div class="actions">
-        <a class="button button-light" href="#resources">Explore resources</a>
-        <a class="button button-outline" href="/get-involved/">Get involved</a>
+    <img class="hero-photo" src="/images/fatherhood-road.webp" alt="A father and child walking hand in hand toward a city skyline at sunset" width="1536" height="1024" fetchpriority="high" />
+    <div class="wrap hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow">Righteous Society</p>
+        <h1>Where fathers<br /> find their <em>way.</em></h1>
+        <p>Practical resources, mentorship, and community for fathers building stronger relationships with their children.</p>
+        <div class="actions">
+          <a class="button" href="/the-guide/">Explore THE GUIDE</a>
+          <a class="button button-outline" href="#resources">Browse resources</a>
+        </div>
       </div>
     </div>
-    <img class="hero-photo" src="/images/father-and-child.webp" alt="A father and child holding hands on a wooded path" width="1536" height="1024" fetchpriority="high" />
+  </section>
+  <section class="wrap guide-callout" aria-labelledby="guide-heading">
+    <div class="guide-feature">
+      <div>
+        <p class="eyebrow">Fatherhood guidance</p>
+        <h2 id="guide-heading">THE GUIDE</h2>
+        <p>Have a question about co-parenting, finding local support, or reconnecting with your child? Explore a sample question and find a place to start.</p>
+        <a class="button" href="/the-guide/">Try the interactive preview</a>
+      </div>
+      <div class="guide-choices">
+        <h3>Explore a topic</h3>
+        <ul>
+          <li><a href="/the-guide/#parenting">Parenting and co-parenting</a></li>
+          <li><a href="/the-guide/#court">Custody and family court</a></li>
+          <li><a href="/the-guide/#relationships">Father-child relationships</a></li>
+        </ul>
+      </div>
+    </div>
   </section>
   <section class="wrap mission" aria-labelledby="mission">
     <p class="eyebrow">Our mission</p>
@@ -36,12 +56,5 @@ import { featured, hrefFor } from '../content/sections';
         ))}
       </div>
     </div>
-  </section>
-  <section class="wrap guide-callout" aria-labelledby="guide-heading">
-    <div>
-      <h2 id="guide-heading">THE GUIDE</h2>
-      <p>Preview a tool we’re building to help fathers find educational resources and decide on a next step.</p>
-    </div>
-    <a class="button" href="/the-guide/">Preview THE GUIDE</a>
   </section>
 </SiteLayout>
