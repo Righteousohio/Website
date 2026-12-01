@@ -1,0 +1,47 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { featured, hrefFor } from '../content/sections';
+---
+<SiteLayout title="Where fathers find their way" description="Righteous Society helps fathers navigate fatherhood, strengthen relationships with their children, and find education, resources, and community support.">
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">A nonprofit for fathers</p>
+      <h1>Where fathers<br />find their way.</h1>
+      <p>Find practical resources and a community that understands what it takes to show up for your children and yourself.</p>
+      <div class="actions">
+        <a class="button button-light" href="#resources">Explore resources</a>
+        <a class="button button-outline" href="/get-involved/">Get involved</a>
+      </div>
+    </div>
+    <img class="hero-photo" src="/images/father-and-child.webp" alt="A father and child holding hands on a wooded path" width="1536" height="1024" fetchpriority="high" />
+  </section>
+  <section class="wrap mission" aria-labelledby="mission">
+    <p class="eyebrow">Our mission</p>
+    <div>
+      <h2 id="mission">Stronger relationships start with support.</h2>
+      <p>Righteous Society helps fathers navigate fatherhood, strengthen relationships with their children, and work through personal challenges. We’re building a place to find education, mentorship, and community support.</p>
+      <a class="text-link" href="/about/">About Righteous Society</a>
+    </div>
+  </section>
+  <section class="resources" id="resources" aria-labelledby="resource-heading">
+    <div class="wrap">
+      <p class="eyebrow">Featured resources</p>
+      <h2 id="resource-heading">Find your starting point.</h2>
+      <div class="resource-grid">
+        {featured.map(({ slug, title, description }) => (
+          <article class="resource-card">
+            <h3><a href={hrefFor(slug)}>{title}</a></h3>
+            <p>{description}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+  <section class="wrap guide-callout" aria-labelledby="guide-heading">
+    <div>
+      <h2 id="guide-heading">THE GUIDE</h2>
+      <p>Preview a tool we’re building to help fathers find educational resources and decide on a next step.</p>
+    </div>
+    <a class="button" href="/the-guide/">Preview THE GUIDE</a>
+  </section>
+</SiteLayout>
