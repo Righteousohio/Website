@@ -32,8 +32,8 @@ To review a production build on your own computer, run `npm ci`, `npm run build`
 
 For an owner-only preview in Codex Cloud, add HTTP preview port `3000` in the environment settings and apply it to this chat. Build the site, then run `npm run preview -- --host 0.0.0.0 --port 3000 --strictPort`. Use the authenticated URL shown for the environment's HTTP preview.
 
-## Future Cloudflare Pages deployment
+## Cloudflare Pages deployment
 
-After publication is approved, create a Cloudflare Pages project using Git integration and select `Righteousohio/Website`. Set the production branch to the approved branch, the root to the repository root, the Node version to `24`, the build command to `npm run build`, and the output directory to `dist`. The site is a static build and needs no environment secrets. Review the Pages preview and access settings before enabling branch deployments. Attach `righteoussociety.org` in the Pages project's **Custom domains** settings when ready, then verify DNS and HTTPS. The `_headers` file ships with the build.
+Follow the [protected preview runbook](docs/cloudflare-preview.md) to connect GitHub and test the site behind Cloudflare Access. The static build uses Node.js 24 and writes to `dist/`, including the Pages `_headers` file. The preview requires no application secrets. Domain activation requires separate approval.
 
 Phase 1 has no contact submission, donations, merchandise checkout, or AI service. When official content is available, update each section and verify contact information before publication.
