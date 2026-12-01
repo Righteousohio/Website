@@ -37,3 +37,7 @@ For an owner-only preview in Codex Cloud, add HTTP preview port `3000` in the en
 Follow the [protected preview runbook](docs/cloudflare-preview.md) to connect GitHub and test the site behind Cloudflare Access. The static build uses Node.js 24 and writes to `dist/`, including the Pages `_headers` file. The preview requires no application secrets. Domain activation requires separate approval.
 
 Phase 1 has no contact submission, donations, merchandise checkout, or AI service. When official content is available, update each section and verify contact information before publication.
+
+## Membership prototype
+
+Open `/members/` for the sample member dashboard and `/members/staff-preview/` for the staff concept. See the [membership foundation proposal](docs/member-platform.md) for authentication, server-side entitlements, and cost estimates.

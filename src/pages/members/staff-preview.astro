@@ -1,0 +1,24 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import '../../styles/member-dashboard.css';
+---
+<SiteLayout title="Staff membership prototype" description="Sample staff view for Righteous Society membership management.">
+  <section class="wrap interior member-intro">
+    <p class="eyebrow">Staff dashboard prototype</p>
+    <h1>Manage memberships.</h1>
+    <p class="lede">Sample records show what authorized staff could see. The live staff view would require a staff role and multi-factor authentication.</p>
+    <div class="member-grid">
+      <article class="member-card">
+        <h2>Sample member RS-001</h2>
+        <p>Community · Free</p>
+        <details><summary>Account support preview</summary><p class="member-detail">Authorized staff could help with sign-in and review account status.</p></details>
+      </article>
+      <article class="member-card">
+        <h2>Sample member RS-002</h2>
+        <p>Premium THE GUIDE · Cancels at renewal</p>
+        <details><summary>Membership support preview</summary><p class="member-detail">Authorized staff could review billing status or help a member reach the billing portal. Private conversations are outside this staff view.</p></details>
+      </article>
+    </div>
+    <p class="member-section"><a class="text-link" href="/members/">Back to the member dashboard prototype</a></p>
+  </section>
+</SiteLayout>
