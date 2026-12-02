@@ -1,0 +1,1 @@
+Place the original Righteous Society logo in `public/brand/` as righteous-society.svg or righteous-society.png, and the original compass as compass.svg or compass.png. PNG files should have transparent backgrounds. Keep the original files and their proportions. If both formats are supplied, the site uses SVG.

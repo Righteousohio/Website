@@ -1,0 +1,33 @@
+.brand-logo { display: block; width: auto; height: auto; max-width: min(28vw, 9rem); max-height: 2.85rem; }
+.site-footer .brand-logo { max-width: 12rem; max-height: 5rem; }
+:is(.cinematic-home, .cinematic-interior) .site-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 4;
+  background: var(--black);
+}
+@supports (backdrop-filter: blur(12px)) {
+  :is(.cinematic-home, .cinematic-interior) .site-header {
+    background: color-mix(in srgb, var(--black) 87%, transparent);
+    backdrop-filter: blur(14px);
+  }
+}
+:is(.cinematic-home, .cinematic-interior) .header-inner { min-height: 4.3rem; }
+:is(.cinematic-home, .cinematic-interior) section[id],
+.cinematic-interior .guide-topics details { scroll-margin-top: 5.25rem; }
+.compass-stage { display: grid; place-items: center; width: fit-content; margin-bottom: 1rem; }
+.compass-art { width: clamp(4rem, 10vw, 7rem); height: auto; object-fit: contain; }
+@media (prefers-reduced-motion: no-preference) {
+  html:has(body:is(.cinematic-home, .cinematic-interior)) { scroll-behavior: smooth; }
+  :is(.cinematic-home, .cinematic-interior) .menu[open] ul { animation: film-rise 280ms ease-out; }
+  .reveal-in { animation: film-rise 950ms cubic-bezier(.16,.75,.22,1) both; }
+  .compass-stage.reveal-in { animation: compass-reveal 1050ms cubic-bezier(.18,.67,.27,1) both; }
+  @keyframes film-rise {
+    from { opacity: .12; translate: 0 clamp(1.5rem, 4vw, 3.25rem); }
+    to { opacity: 1; translate: 0 0; }
+  }
+  @keyframes compass-reveal {
+    from { opacity: 0; clip-path: inset(0 0 100% 0); translate: 0 .75rem; }
+    to { opacity: 1; clip-path: inset(0); translate: 0 0; }
+  }
+}

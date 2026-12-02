@@ -1,17 +1,3 @@
-.cinematic-home .site-header {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 4;
-  background: var(--black);
-}
-@supports (backdrop-filter: blur(12px)) {
-  .cinematic-home .site-header {
-    background: color-mix(in srgb, var(--black) 87%, transparent);
-    backdrop-filter: blur(14px);
-  }
-}
-.cinematic-home .header-inner { min-height: 4.3rem; }
-.cinematic-home section[id] { scroll-margin-top: 5rem; }
 .cinema-button { border-radius: 999px; padding-inline: 1.35rem; }
 
 .film-hero {
@@ -121,22 +107,15 @@
   .film-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:has(body.cinematic-home) { scroll-behavior: smooth; }
-  .cinematic-home .menu[open] ul { animation: film-rise 280ms ease-out; }
   .film-inner > * { animation: film-rise 920ms cubic-bezier(.2,.72,.25,1) both; }
   .film-inner h1 { animation-name: film-title; animation-duration: 1100ms; animation-delay: 100ms; }
   .film-lede { animation-delay: 290ms; }
   .film-inner .actions { animation-delay: 410ms; }
-  .reveal-in { animation: film-rise 950ms cubic-bezier(.16,.75,.22,1) both; }
   .mission-photo.reveal-in { animation-name: film-wipe; animation-duration: 1250ms; }
   .film-chat.reveal-in { animation-delay: 100ms; }
   @media (min-width: 48rem) {
     .film-cards .film-card:nth-child(2) { animation-delay: 125ms; }
     .film-cards .film-card:nth-child(3) { animation-delay: 250ms; }
-  }
-  @keyframes film-rise {
-    from { opacity: .12; translate: 0 clamp(1.5rem, 4vw, 3.25rem); }
-    to { opacity: 1; translate: 0 0; }
   }
   @keyframes film-title {
     from { opacity: .12; clip-path: inset(0 0 66% 0); translate: 0 1.5rem; }

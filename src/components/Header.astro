@@ -1,4 +1,5 @@
 ---
+import BrandLink from './BrandLink.astro';
 import { sections, hrefFor } from '../content/sections';
 const current = Astro.url.pathname;
 const main = sections.filter(({ slug }) => ['about', 'fatherhood-files', 'get-involved'].includes(slug));
@@ -7,7 +8,7 @@ const extra = sections.filter((section) => !main.some(({ slug }) => slug === sec
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="wordmark" href="/" aria-current={current === '/' ? 'page' : undefined}>Righteous<span>Society</span></a>
+    <BrandLink current={current === '/'} />
     <nav class="primary" aria-label="Main navigation">
       {main.map(({ slug, title }) => <a class="desktop-link" href={hrefFor(slug)} aria-current={current === hrefFor(slug) ? 'page' : undefined}>{title}</a>)}
       <details class="menu">

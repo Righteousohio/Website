@@ -1,6 +1,7 @@
 ---
 import '@fontsource-variable/montserrat/wght.css';
 import '../styles/site.css';
+import '../styles/cinematic-shared.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 interface Props { title: string; description: string; bodyClass?: string }
@@ -20,5 +21,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <Header />
     <main id="main" tabindex="-1"><slot /></main>
     <Footer />
+    {bodyClass && <script is:inline src="/cinematic-motion.js" defer></script>}
   </body>
 </html>

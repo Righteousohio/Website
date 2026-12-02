@@ -1,5 +1,6 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import GuideCompass from '../components/GuideCompass.astro';
 import { featured, hrefFor } from '../content/sections';
 import '../styles/cinematic-home.css';
 
@@ -44,6 +45,7 @@ const initial = topics[0];
   <section class="film-guide" id="guide" aria-labelledby="guide-heading">
     <div class="wrap film-guide-inner">
       <div class="film-guide-copy" data-reveal>
+        <GuideCompass />
         <p class="eyebrow">Fatherhood guidance</p>
         <h2 id="guide-heading">THE GUIDE</h2>
         <p>Find a starting point for the questions fatherhood brings, from co-parenting to reconnecting with your child.</p>

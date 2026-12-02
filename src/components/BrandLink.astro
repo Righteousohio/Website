@@ -1,0 +1,10 @@
+---
+import { organizationLogo } from '../content/brand-assets';
+interface Props { current?: boolean }
+const { current = false } = Astro.props;
+---
+<a class="wordmark" href="/" aria-label="Righteous Society" aria-current={current ? 'page' : undefined}>
+  {organizationLogo
+    ? <img class="brand-logo" src={organizationLogo} alt="Righteous Society" />
+    : <>Righteous<span>Society</span></>}
+</a>

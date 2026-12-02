@@ -41,3 +41,7 @@ Phase 1 has no contact submission, donations, merchandise checkout, or AI servic
 ## Cinematic homepage review
 
 This branch applies the cinematic design to the homepage only. Motion uses native CSS and IntersectionObserver, with a reduced-motion mode and a plain static fallback. The homepage Guide demo swaps between three prewritten examples in the browser. The sample price is informational. The homepage photographs are generated editorial illustrations. Use approved standalone logo and compass artwork when available.
+
+### Original brand artwork
+
+Add the unmodified original files to `public/brand/` using the filenames in [the artwork guide](docs/brand-artwork.md). The header and footer use the primary mark, and the homepage Guide section and THE GUIDE page use the compass. The reveal animates the compass wrapper only, and the artwork remains static with reduced motion enabled. The site displays the organization name as text until the primary file is available.
