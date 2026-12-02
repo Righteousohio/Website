@@ -41,3 +41,13 @@ At 100 paid members with one renewal each and 20 example replies per member, est
 ## Decisions for approval
 
 Approve the prototype and the proposed free and premium scope, choose the identity provider and retention policy, and set the pilot usage budget. Then build member auth and data isolation with synthetic fixtures. Use only sandbox billing and a simulated AI adapter until the integrations are separately approved.
+
+## Approved settings and local milestone
+
+Auth0 Free is the selected candidate for live identity, subject to confirming verified-email delivery and staff MFA before real registration. The local milestone uses fictional account selection and server-issued sessions to exercise the access rules before configuring Auth0. The frontend accepts only predefined topic choices. A fictional paid-through date stands in for verified subscription state, and the Guide returns a prewritten result.
+
+Use the same-origin Cloudflare Worker in `sandbox/` with an isolated local D1 database to test access enforcement and hourly expiration cleanup. The public Astro site and its existing Pages setup remain independent of this sandbox. The sandbox API requires the explicit sandbox flag and a loopback hostname. Use only the local Wrangler commands.
+
+Guide history is retained for 90 days from the time a member chooses to save a reply. Expired records are omitted immediately and purged on authorized history or export requests and by the hourly cleanup handler. The sandbox supports viewing and deleting saved records and exporting them from their owning account. Production export, deletion, backup handling, and recent identity confirmation remain to be implemented.
+
+The pilot limits are 20 replies per premium member and a $25 platform budget per UTC calendar month. The sandbox atomically reserves a simulated $0.01 per allowed reply against both limits, independent of whether the reply is saved. Before enabling a provider, replace this simulated amount with a conservative per-request cost bound based on the selected model and token limits, preserve the atomic reservation, and reconcile actual usage without allowing concurrent requests to exceed the cap.

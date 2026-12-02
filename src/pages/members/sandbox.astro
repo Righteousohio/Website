@@ -1,0 +1,43 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import '../../styles/member-dashboard.css';
+---
+<SiteLayout title="Member sandbox" description="Local-only membership and THE GUIDE simulation.">
+  <section class="wrap interior member-intro">
+    <p class="eyebrow">Local sandbox</p>
+    <h1>Test member access.</h1>
+    <p class="lede">Try a fictional account to see how the server handles active, free, and expired memberships. The sandbox uses prewritten replies.</p>
+    <div class="member-grid">
+      <section class="member-card">
+        <h2>Choose a sample account</h2>
+        <div class="actions">
+          <button type="button" class="button" data-account="community">Community</button>
+          <button type="button" class="button" data-account="premium">Premium</button>
+          <button type="button" class="button" data-account="expired">Expired</button>
+          <button type="button" class="button button-outline" id="sandbox-logout">Sign out</button>
+        </div>
+        <p class="member-preview" id="sandbox-session">Checking your sandbox session…</p>
+      </section>
+      <section class="member-card">
+        <h2>THE GUIDE</h2>
+        <label for="sandbox-topic">Sample topic</label>
+        <select id="sandbox-topic">
+          <option value="handoff">Co-parenting handoffs</option>
+          <option value="reconnect">Reconnecting with your child</option>
+          <option value="local-support">Local support</option>
+        </select>
+        <p class="member-preview"><label><input id="sandbox-save" type="checkbox" /> Save this sample reply for up to 90 days</label></p>
+        <div class="actions member-section">
+          <button type="button" class="button" id="sandbox-reply">Request sample reply</button>
+          <button type="button" class="button button-outline" id="sandbox-history">Show saved replies</button>
+        </div>
+      </section>
+    </div>
+    <section class="member-card member-section">
+      <h2>Sandbox result</h2>
+      <p role="status" id="sandbox-result">Choose a sample account to begin.</p>
+      <ul class="member-links" id="sandbox-history-list" hidden></ul>
+    </section>
+  </section>
+  <script is:inline src="/member-sandbox.js" defer></script>
+</SiteLayout>

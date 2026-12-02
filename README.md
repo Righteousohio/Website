@@ -41,3 +41,14 @@ Phase 1 has no contact submission, donations, merchandise checkout, or AI servic
 ## Membership prototype
 
 Open `/members/` for the sample member dashboard and `/members/staff-preview/` for the staff concept. See the [membership foundation proposal](docs/member-platform.md) for authentication, server-side entitlements, and cost estimates.
+
+## Run the local membership sandbox
+
+```sh
+npm ci
+npm run sandbox:db
+npm run build
+npm run sandbox:dev
+```
+
+Open `http://127.0.0.1:8787/members/sandbox/` (or use the port Wrangler prints). Select a fictional account, then try a Guide reply with Community, Premium, and Expired membership. Only Premium should receive a reply. Select the save checkbox to try saved history. Data stays in the local D1 state directory. `npm run sandbox:check` type-checks the Worker.
