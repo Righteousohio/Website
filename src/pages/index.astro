@@ -1,55 +1,80 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { featured, hrefFor } from '../content/sections';
+import '../styles/cinematic-home.css';
+
+const topics = [
+  { id: 'handoffs', label: 'Co-parenting', question: 'How can I make handoffs easier for my child?', reply: 'Try a predictable routine. Agree on a time and place, keep exchanges calm, and let your child know what to expect.' },
+  { id: 'reconnect', label: 'Reconnecting', question: 'How can I reconnect after time apart?', reply: 'Start with an activity your child already enjoys. Give them time to open up and follow through on the small plans you make together.' },
+  { id: 'support', label: 'Local support', question: 'Where can I find support near me?', reply: 'Ask your library or a family resource center about local programs for fathers. A trusted community organization can help you find a first place to turn.' },
+];
+const initial = topics[0];
 ---
-<SiteLayout title="Where fathers find their way" description="Righteous Society helps fathers strengthen relationships with their children and find education, resources, and community support.">
-  <section class="hero">
-    <img class="hero-photo" src="/images/fatherhood-road.webp" alt="A father and child walking hand in hand toward a city skyline at sunset" width="1536" height="1024" fetchpriority="high" />
-    <div class="wrap hero-inner">
-      <div class="hero-copy">
-        <p class="eyebrow">Righteous Society</p>
-        <h1>Where fathers<br /> find their <em>way.</em></h1>
-        <p>Practical resources, mentorship, and community for fathers building stronger relationships with their children.</p>
-        <div class="actions">
-          <a class="button" href="/the-guide/">Explore THE GUIDE</a>
-          <a class="button button-outline" href="#resources">Browse resources</a>
-        </div>
+<SiteLayout title="Where fathers find their way" description="Righteous Society helps fathers strengthen relationships with their children and find education, resources, and community support." bodyClass="cinematic-home">
+  <section class="film-hero">
+    <picture class="film-image">
+      <source media="(max-width: 40rem)" srcset="/images/fatherhood-road-mobile.webp" />
+      <img src="/images/fatherhood-road.webp" alt="A father and child walking hand in hand toward a city skyline at sunset" width="1536" height="1024" fetchpriority="high" />
+    </picture>
+    <div class="wrap film-inner">
+      <p class="eyebrow">Righteous Society</p>
+      <h1>Where fathers<br />find their <em>way.</em></h1>
+      <p class="film-lede">Practical resources, mentorship, and community for fathers building stronger relationships with their children.</p>
+      <div class="actions">
+        <a class="button cinema-button" href="#guide">Explore THE GUIDE</a>
+        <a class="button cinema-button button-outline" href="#resources">Browse resources</a>
       </div>
     </div>
   </section>
-  <section class="wrap guide-callout" aria-labelledby="guide-heading">
-    <div class="guide-feature">
-      <div>
+
+  <section class="film-mission" id="mission" aria-labelledby="mission-heading">
+    <div class="wrap film-mission-inner">
+      <div class="film-mission-copy" data-reveal>
+        <p class="eyebrow">Our mission</p>
+        <h2 id="mission-heading">Stronger relationships start with support.</h2>
+        <p>Righteous Society helps fathers navigate fatherhood, strengthen relationships with their children, and work through personal challenges. We’re building a place to find education, mentorship, and community support.</p>
+        <a class="text-link" href="/about/">About Righteous Society</a>
+      </div>
+      <figure class="mission-photo" data-reveal>
+        <img src="/images/fatherhood-listening.webp" alt="A father sits beside his child and listens as they point into the distance" width="1200" height="800" loading="lazy" decoding="async" />
+      </figure>
+    </div>
+  </section>
+
+  <section class="film-guide" id="guide" aria-labelledby="guide-heading">
+    <div class="wrap film-guide-inner">
+      <div class="film-guide-copy" data-reveal>
         <p class="eyebrow">Fatherhood guidance</p>
         <h2 id="guide-heading">THE GUIDE</h2>
-        <p>Have a question about co-parenting, finding local support, or reconnecting with your child? Explore a sample question and find a place to start.</p>
-        <a class="button" href="/the-guide/">Try the interactive preview</a>
+        <p>Find a starting point for the questions fatherhood brings, from co-parenting to reconnecting with your child.</p>
+        <p class="guide-price"><strong>$7.75</strong> / month <span>Proposed premium membership</span></p>
+        <a class="text-link" href="/the-guide/">Explore all Guide topics</a>
       </div>
-      <div class="guide-choices">
-        <h3>Explore a topic</h3>
-        <ul>
-          <li><a href="/the-guide/#parenting">Parenting and co-parenting</a></li>
-          <li><a href="/the-guide/#court">Custody and family court</a></li>
-          <li><a href="/the-guide/#relationships">Father-child relationships</a></li>
-        </ul>
+      <div class="film-chat" data-reveal>
+        <p class="chat-label">Fictional conversation demo</p>
+        <div class="chat-prompts" aria-label="Sample conversation topics" role="group" hidden>
+          {topics.map(({ id, label, question, reply }, index) => (
+            <button type="button" data-topic={id} data-question={question} data-reply={reply} aria-pressed={index === 0 ? 'true' : 'false'}>{label}</button>
+          ))}
+        </div>
+        <div class="chat-thread" aria-live="polite" aria-atomic="true">
+          <p class="chat-question" id="chat-question">{initial.question}</p>
+          <div class="chat-answer"><strong>THE GUIDE</strong><p id="chat-reply">{initial.reply}</p></div>
+        </div>
+        <p class="chat-note">Prewritten examples for educational use.</p>
       </div>
     </div>
   </section>
-  <section class="wrap mission" aria-labelledby="mission">
-    <p class="eyebrow">Our mission</p>
-    <div>
-      <h2 id="mission">Stronger relationships start with support.</h2>
-      <p>Righteous Society helps fathers navigate fatherhood, strengthen relationships with their children, and work through personal challenges. We’re building a place to find education, mentorship, and community support.</p>
-      <a class="text-link" href="/about/">About Righteous Society</a>
-    </div>
-  </section>
-  <section class="resources" id="resources" aria-labelledby="resource-heading">
+
+  <section class="film-programs" id="resources" aria-labelledby="resources-heading">
     <div class="wrap">
-      <p class="eyebrow">Featured resources</p>
-      <h2 id="resource-heading">Find your starting point.</h2>
-      <div class="resource-grid">
+      <div class="film-programs-heading" data-reveal>
+        <p class="eyebrow">Featured resources</p>
+        <h2 id="resources-heading">Find your starting point.</h2>
+      </div>
+      <div class="film-cards">
         {featured.map(({ slug, title, description }) => (
-          <article class="resource-card">
+          <article class="film-card" data-reveal>
             <h3><a href={hrefFor(slug)}>{title}</a></h3>
             <p>{description}</p>
           </article>
@@ -57,4 +82,5 @@ import { featured, hrefFor } from '../content/sections';
       </div>
     </div>
   </section>
+  <script is:inline src="/cinematic-home.js" defer></script>
 </SiteLayout>

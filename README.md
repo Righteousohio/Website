@@ -37,3 +37,7 @@ For an owner-only preview in Codex Cloud, add HTTP preview port `3000` in the en
 Follow the [protected preview runbook](docs/cloudflare-preview.md) to connect GitHub and test the site behind Cloudflare Access. The static build uses Node.js 24 and writes to `dist/`, including the Pages `_headers` file. The preview requires no application secrets. Domain activation requires separate approval.
 
 Phase 1 has no contact submission, donations, merchandise checkout, or AI service. When official content is available, update each section and verify contact information before publication.
+
+## Cinematic homepage review
+
+This branch applies the cinematic design to the homepage only. Motion uses native CSS and IntersectionObserver, with a reduced-motion mode and a plain static fallback. The homepage Guide demo swaps between three prewritten examples in the browser. The sample price is informational. The homepage photographs are generated editorial illustrations. Use approved standalone logo and compass artwork when available.
