@@ -1,0 +1,71 @@
+---
+import AdminLayout from '../layouts/AdminLayout.astro';
+import { areas, events, roles } from '../content/demo';
+
+export function getStaticPaths() {
+  return areas.filter(({ slug }) => slug !== 'members').map((area) => ({ params: { area: area.slug }, props: { area } }));
+}
+const { area } = Astro.props;
+type Workspace = { intro: string; panels: Array<[string, Array<[string, string]>]> };
+const workspaces: Record<Exclude<typeof areas[number]['slug'], 'members'>, Workspace> = {
+  subscriptions: {
+    intro: 'Review sample subscription activity and sponsorship coverage.',
+    panels: [
+      ['Plans and billing', [['Community', 'Free · 187 registered'], ['Premium THE GUIDE', '$7.75/month · 42 active'], ['Sponsored access', '11 active · time-limited entitlements']]],
+      ['Recent billing activity', [['RS-103', 'Renewal scheduled · Dec 26'], ['RS-101', 'Canceled at period end'], ['RS-100', 'Expired after the paid period'], ['RS-098', 'Failed payment · follow-up pending']]],
+      ['Future workflow', [['Stripe', 'Verified events for renewals, cancellations and failed payments'], ['Reporting', 'Monthly recurring revenue and reconciliation by subscription status']]],
+    ],
+  },
+  donors: {
+    intro: 'Track charitable gifts in their own records and reports.',
+    panels: [
+      ['Gift history', [['Donor D-018', '$125 one-time gift · Nov 30'], ['Donor D-011', '$40 recurring gift · Nov 27'], ['Donor D-006', '$93 designated for sponsored memberships']]],
+      ['Fundraising campaigns', [['Fatherhood access fund', '$1,215 raised toward $2,500'], ['Year-end campaign', '$2,100 raised toward $5,000']]],
+      ['Acknowledgments', [['Acknowledgment queue', 'Sample gift awaiting a thank-you'], ['Receipts', 'Staff review and receipt delivery are planned']]],
+    ],
+  },
+  guide: {
+    intro: 'Review reply counts and costs without exposing private conversations.',
+    panels: [
+      ['Usage and projected spend', [['Monthly replies', '840 · $3.36 estimated provider cost'], ['Member RS-103', '14 of 20 monthly replies'], ['Member RS-102', '8 of 20 monthly replies']]],
+      ['Usage controls', [['Platform ceiling', '$25/month'], ['Premium allowance', '20 replies per month'], ['Free trial allowance', '0 · disabled pending approval'], ['Budget alerts', 'Planned alerts at 75% and 90% of the ceiling']]],
+      ['Content and policy', [['Educational resources', 'Sample co-parenting checklist · approved'], ['Knowledge base', 'Local referrals · pending review'], ['AI instructions', 'Draft v2 · approval required'], ['Safety policies', 'Educational boundaries and escalation guidance · planned version history']]],
+    ],
+  },
+  communications: {
+    intro: 'Plan communications and honor each recipient’s preferences.',
+    panels: [
+      ['Subscriber preferences', [['Subscribed', '120 sample subscribers with consent'], ['Unsubscribed', '14 suppressed recipients'], ['Consent record', 'Capture channel, timestamp, and source']]],
+      ['Communications queue', [['Newsletter', 'December update · draft'], ['Membership notification', 'Renewal reminder · template'], ['Event reminder', 'Roundtable · scheduled example']]],
+      ['Future workflow', [['Email provider', 'Send approved messages and sync delivery and suppression events']]],
+    ],
+  },
+  events: {
+    intro: 'Review sample events, registrations, attendance, and volunteer assignments.',
+    panels: [
+      ['Upcoming events', events.map((event) => [event.name, event.date + ' · ' + event.detail])],
+      ['Registration and attendance', [['October Roundtable', '22 registered · 17 attended'], ['Volunteer check-in', '4 assigned · 4 attended']]],
+      ['Future workflow', [['Event publishing', 'Draft, publish, and archive free or paid events'], ['On-site coordination', 'Check in attendees and assign volunteers with limited access']]],
+    ],
+  },
+  staff: {
+    intro: 'Review the proposed roles, audit history, and privacy controls.',
+    panels: [
+      ['Roles and permissions', roles],
+      ['Sample audit activity', [['Membership Manager', 'Reviewed suspension for sample member RS-099'], ['Financial Manager', 'Reviewed a sample receipt request']]],
+      ['Privacy and security', [['Staff sign-in', 'Managed identity, mandatory MFA, and server-side role checks'], ['Data retention', 'Deletion requests and exports require a verified workflow'], ['Conversation access', 'Private transcripts are excluded from staff views']]],
+    ],
+  },
+};
+const { intro, panels } = workspaces[area.slug as keyof typeof workspaces];
+---
+<AdminLayout title={area.title} active={area.slug}>
+  <p slot="intro">{intro}</p>
+  <p class="muted demo-note">Sample records and planned workflows. Changes and integrations are disabled.</p>
+  <div class="columns workspaces">
+    {panels.map(([title, rows]) => <section class="panel">
+      <h2>{title}</h2>
+      <ul class="records">{rows.map(([label, detail]) => <li><span><strong>{label}</strong><small>{detail}</small></span></li>)}</ul>
+    </section>)}
+  </div>
+</AdminLayout>

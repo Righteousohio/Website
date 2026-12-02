@@ -1,0 +1,34 @@
+---
+import '@fontsource-variable/montserrat/wght.css';
+import '../styles/admin.css';
+import { areas } from '../content/demo';
+interface Props { title: string; active: string; }
+const { title, active } = Astro.props;
+const nav = [{ slug: '', title: 'Overview' }, ...areas];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>{title} | Righteous Society Administration</title>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/">Righteous <span>Society</span></a>
+      <p>Administration</p>
+      <nav aria-label="Administration">
+        {nav.map(({ slug, title: label }) => <a href={slug ? `/${slug}/` : '/'} aria-current={slug === active ? 'page' : undefined}>{label}</a>)}
+      </nav>
+    </aside>
+    <main id="main" tabindex="-1">
+      <p class="demo-banner"><strong>Fictional data</strong> · Internal portal prototype</p>
+      <header class="page-head"><h1>{title}</h1><slot name="intro" /></header>
+      <slot />
+    </main>
+  </div>
+</body>
+</html>

@@ -37,3 +37,7 @@ For an owner-only preview in Codex Cloud, add HTTP preview port `3000` in the en
 Follow the [protected preview runbook](docs/cloudflare-preview.md) to connect GitHub and test the site behind Cloudflare Access. The static build uses Node.js 24 and writes to `dist/`, including the Pages `_headers` file. The preview requires no application secrets. Domain activation requires separate approval.
 
 Phase 1 has no contact submission, donations, merchandise checkout, or AI service. When official content is available, update each section and verify contact information before publication.
+
+## Administration portal prototype
+
+Run `npm run admin:dev` for the separate CRM prototype. See the [administration review and architecture](docs/admin-portal.md) for build commands, current functionality, security, integrations, and cost estimates.
