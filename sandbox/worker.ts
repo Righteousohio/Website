@@ -1,4 +1,6 @@
-type Env = { DB: D1Database; MEMBER_SANDBOX?: string };
+import { handleAuth0Development, purgeAuth0Development, type Auth0Env } from './auth0';
+
+type Env = Auth0Env & { MEMBER_SANDBOX?: string };
 type Actor = { id: string; display_name: string; paid_through: number | null };
 
 const prefix = '/api/member-sandbox';
@@ -167,12 +169,15 @@ async function handle(request: Request, env: Env) {
 export default {
   async fetch(request, env) {
     try {
+      if (new URL(request.url).pathname.startsWith('/auth/')) return await handleAuth0Development(request, env);
       return await handle(request, env);
     } catch {
       return json({ error: 'The local sandbox is temporarily unavailable.' }, 500);
     }
   },
   async scheduled(_event, env) {
-    if (env.MEMBER_SANDBOX === 'enabled') await purgeExpired(env.DB, Math.floor(Date.now() / 1000));
+    const now = Math.floor(Date.now() / 1000);
+    if (env.MEMBER_SANDBOX === 'enabled') await purgeExpired(env.DB, now);
+    if (env.AUTH0_DEV_ENABLED === 'true') await purgeAuth0Development(env.DB, now);
   },
 } satisfies ExportedHandler<Env>;

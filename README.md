@@ -52,3 +52,7 @@ npm run sandbox:dev
 ```
 
 Open `http://127.0.0.1:8787/members/sandbox/` (or use the port Wrangler prints). Select a fictional account, then try a Guide reply with Community, Premium, and Expired membership. Only Premium should receive a reply. Select the save checkbox to try saved history. Data stays in the local D1 state directory. `npm run sandbox:check` type-checks the Worker.
+
+### Optional Auth0 development sign-in
+
+See the [Auth0 development setup](docs/auth0-development.md) for local-only test sign-in, server-side secret setup, and the expected callback and logout URLs.
