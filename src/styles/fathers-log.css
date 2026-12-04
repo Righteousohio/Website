@@ -1,0 +1,66 @@
+.log { padding-block: clamp(1.5rem, 5vw, 4rem) 5rem; }
+.log-back { display: inline-flex; align-items: center; min-height: 44px; }
+.log-hero {
+  margin-top: .65rem;
+  padding: clamp(1.25rem, 5vw, 4.3rem);
+  border-radius: 1.25rem;
+  border: 1px solid var(--line);
+  background: radial-gradient(ellipse at 90% 0%, #C6922A38, transparent 65%), var(--charcoal);
+}
+.log-hero h1 { margin-block: .3rem .8rem; font-size: clamp(2.55rem, 7vw, 6rem); }
+.log-hero > p:not(.eyebrow) { max-width: 58ch; }
+.log-plan { color: var(--gold); margin-top: .85rem; font-weight: 700; font-size: .875rem; }
+.log-notice { border-inline-start: 3px solid var(--gold); border-radius: 0 .5rem .5rem 0; padding: .75rem 1rem; margin-top: 1rem; background: var(--charcoal); font-size: .875rem; }
+.log-nav, .log-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
+.log-nav a, .log-actions button {
+  display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .85rem;
+  border: 1px solid var(--line); border-radius: 2rem; color: var(--ivory); background: var(--black);
+  font: inherit; font-size: .875rem; font-weight: 650; text-decoration: none;
+}
+.log-nav a:hover, .log-actions button:hover:not(:disabled) { border-color: var(--gold); }
+.log-actions button { cursor: pointer; }
+.log-actions .log-cta { background: var(--gold); color: var(--black); }
+.log-actions button:disabled { opacity: .55; cursor: default; }
+.log-panel { padding: clamp(1rem, 4vw, 2rem); margin-top: 1.15rem; border: 1px solid var(--line); border-radius: 1rem; background: color-mix(in srgb, var(--charcoal) 56%, var(--black)); }
+.log-heading h2 { font-size: clamp(1.45rem, 4vw, 2.5rem); margin-bottom: .4rem; }
+.log-heading p, .log-meta { font-size: .875rem; }
+.log-week, .log-metrics, .log-filters { display: grid; gap: .5rem; margin-top: 1rem; }
+.log-week { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
+.log-week > div, .log-metrics > div { padding: .65rem; border-radius: .5rem; border: 1px solid var(--line); }
+.log-week time, .log-week span { display: block; }
+.log-week time strong, .log-metrics dd { color: var(--gold); }
+.log-week span, .log-filters label, .log-metrics dt { font-size: .875rem; }
+.log-filters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); }
+.log-filters input, .log-filters select { width: 100%; min-width: 0; min-height: 44px; margin-top: .25rem; border-radius: .55rem; border: 1px solid var(--line); background: var(--black); color: var(--ivory); padding: .45rem; font: inherit; }
+.log-filters [aria-invalid="true"] { border-color: var(--gold); }
+.log-entries { margin-top: .6rem; }
+.log-entries details { border-top: 1px solid var(--line); }
+.log-entries summary { cursor: pointer; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem .7rem; padding: .65rem .25rem; min-height: 52px; list-style: none; }
+.log-entries summary::-webkit-details-marker { display: none; }
+.log-entries summary strong { display: block; }
+.log-entries summary small, .log-entries summary time { color: var(--gold); font-size: .875rem; }
+.log-entries summary time::after { content: ' +'; }
+.log-entries details[open] summary time::after { content: ' −'; }
+.log-entry-body { padding: .2rem .25rem .85rem; }
+.log-entry-body p + p { margin-top: .35rem; }
+.log-entry-body time { overflow-wrap: anywhere; }
+.log-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); margin-bottom: 1rem; }
+.log-metrics dd { margin: .12rem 0 0; font-weight: 750; }
+.log-breakdown, .log-vault { padding-left: 1.2rem; }
+.log-vault-preview { border-top: 1px solid var(--line); padding-top: 1rem; }
+.log-vault-preview h3 { font-size: 1.35rem; margin-bottom: .4rem; }
+.log-print-records { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .log-hero { animation: log-arrive 550ms ease-out both; }
+  @keyframes log-arrive { from { opacity: .35; translate: 0 .5rem; } to { opacity: 1; translate: 0 0; } }
+}
+@media print {
+  body { background: #fff !important; color: #000 !important; }
+  .site-header, .site-footer, .skip, .log-nav, .log-back, .log > .log-notice, .log-actions, #calendar, #records, #vault { display: none !important; }
+  .log { padding: 0; }
+  .log-hero, .log-panel, .log-notice { padding: .35rem; color: #000 !important; background: none !important; border: 0; }
+  .log-hero h1 { font-size: 2rem; }
+  .log-hero .eyebrow, .log-plan, .log-metrics dd { color: #000 !important; }
+  .log-print-records { display: block; font-size: .8rem; }
+  .log-print-records p { break-inside: avoid; margin-block: .35rem; }
+}

@@ -1,0 +1,88 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { categories, entries } from '../../content/fathers-log-demo';
+import '../../styles/fathers-log.css';
+
+const days = Array.from({ length: 7 }, (_, i) => `2026-11-${16 + i}`);
+const week = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const dateTime = (date: string) => `${date}T20:00:00Z`;
+---
+<SiteLayout title="THE PLAYBOOK: Father’s Log" description="A private fatherhood tracking prototype with fictional records." bodyClass="cinematic-interior">
+  <div class="wrap log">
+    <a class="text-link log-back" href="/members/">Member dashboard</a>
+    <header class="log-hero">
+      <p class="eyebrow">THE PLAYBOOK</p>
+      <h1>Father’s Log</h1>
+      <p>Track parenting time, expenses, and the everyday work of showing up for your family.</p>
+      <p class="log-plan">Proposed premium plan · $7.75/month with THE GUIDE</p>
+    </header>
+    <p class="log-notice"><strong>Fictional prototype.</strong> Search and reports run in your browser. Entry creation, camera uploads, and private storage are planned.</p>
+    <nav class="log-nav" aria-label="Father’s Log sections">
+      <a href="#calendar">Calendar</a><a href="#records">Records</a><a href="#reports">Reports</a><a href="#vault">Vault</a>
+    </nav>
+    <section class="log-panel" id="calendar" aria-labelledby="calendar-title">
+      <div class="log-heading"><h2 id="calendar-title">Parenting calendar</h2><p>Nov 16–22, 2026 · Sample week</p></div>
+      <div class="log-week">
+        {days.map((day, index) => {
+          const dayEntries = entries.filter((entry) => entry.date === day && entry.scheduled !== undefined);
+          return <div><time datetime={day}>{week[index]} <strong>{day.slice(-2)}</strong></time>
+            {dayEntries.length ? <span>{dayEntries.reduce((sum, entry) => sum + (entry.scheduled ?? 0), 0)}h scheduled<br />{dayEntries.reduce((sum, entry) => sum + (entry.actual ?? 0), 0)}h actual</span> : <span>No time logged</span>}
+          </div>;
+        })}
+      </div>
+    </section>
+    <section class="log-panel" id="records" aria-labelledby="records-title">
+      <div class="log-heading"><h2 id="records-title">Activity records</h2><p>Filter the sample records and reports together.</p></div>
+      <div class="log-filters">
+        <label for="log-search">Search records<input id="log-search" type="search" placeholder="Search titles, notes, or references" autocomplete="off" /></label>
+        <label for="log-category">Category<select id="log-category"><option value="">All categories</option>{categories.map((category) => <option>{category}</option>)}</select></label>
+        <label for="log-start">From<input id="log-start" type="date" value="2026-11-01" /></label>
+        <label for="log-end">Through<input id="log-end" type="date" value="2026-11-30" /></label>
+      </div>
+      <div class="log-actions"><button type="button" data-period="month">Sample month</button><button type="button" data-period="year">Sample year</button><button type="button" id="log-reset">Reset filters</button></div>
+      <p id="log-count" role="status">Sample records</p>
+      <div class="log-entries">
+        {[...entries].reverse().map((entry) => <details data-entry={JSON.stringify(entry)}>
+          <summary><span><small>{entry.category}</small><strong>{entry.title}</strong></span><time datetime={entry.date}>{entry.date}</time></summary>
+          <div class="log-entry-body">
+            <p>{entry.note}</p>
+            {entry.scheduled !== undefined && <p>{entry.scheduled}h scheduled · {entry.actual ?? 0}h actual · {entry.overnight ?? 0} actual overnights</p>}
+            {entry.cents !== undefined && <p>${(entry.cents / 100).toFixed(2)}</p>}
+            {entry.miles !== undefined && <p>{entry.miles} miles</p>}
+            {entry.reference && <p>Supporting reference: {entry.reference} · Sample only</p>}
+            <p class="log-meta">Source: sample member entry · independently verified: no</p>
+            <p class="log-meta">Created <time datetime={dateTime(entry.date)}>{dateTime(entry.date)}</time> · Updated <time datetime={dateTime(entry.modified ?? entry.date)}>{dateTime(entry.modified ?? entry.date)}</time></p>
+          </div>
+        </details>)}
+      </div>
+    </section>
+    <section class="log-panel" id="reports" aria-labelledby="reports-title">
+      <div class="log-heading"><h2 id="reports-title">Activity report</h2><p id="report-scope">Sample November 2026</p></div>
+      <dl class="log-metrics">
+        <div><dt>Parenting hours</dt><dd id="total-hours">—</dd></div>
+        <div><dt>Overnights</dt><dd id="total-nights">—</dd></div>
+        <div><dt>Transportation</dt><dd id="total-miles">—</dd></div>
+        <div><dt>Child expenses</dt><dd id="total-expenses">—</dd></div>
+        <div><dt>Support payments</dt><dd id="total-support">—</dd></div>
+      </dl>
+      <ul class="log-breakdown" id="expense-breakdown" aria-label="Expense totals by category"></ul>
+      <div id="log-print-records" class="log-print-records"></div>
+      <p class="log-meta">Reports exclude private journal entries. Overnight completion compares actual nights with scheduled nights in the filtered records.</p>
+      <p class="log-notice"><strong>Source and verification.</strong> These fictional records represent member-entered information. None are independently verified. Reports are personal summaries. They are not certified legal evidence, and court acceptance is not guaranteed.</p>
+      <div class="log-actions"><button class="log-cta" type="button" id="log-print">Print or save PDF</button><button type="button" id="log-export">Download CSV</button></div>
+    </section>
+    <section class="log-panel" id="vault" aria-labelledby="vault-title">
+      <div class="log-heading"><h2 id="vault-title">Receipt and document vault</h2><p>Sample references only. Uploads and downloads are inactive.</p></div>
+      <ul class="log-vault">
+        <li><strong>REC-001</strong> Clinic copay receipt</li><li><strong>REC-002</strong> Education expense receipt</li><li><strong>REC-003</strong> Activity supplies receipt</li><li><strong>DOC-001</strong> Support payment reference</li><li><strong>DOC-002</strong> Calendar reference</li>
+      </ul>
+      <div class="log-vault-preview">
+        <h3>Add a receipt <span class="log-meta">· Planned</span></h3>
+        <p>Take a photo from your phone or attach a file. Enter the date, amount, and category manually.</p>
+        <div class="log-actions"><button type="button" disabled>Use camera</button><button type="button" disabled>Choose file</button></div>
+        <p class="log-meta">Account export and deletion will be available under Profile and privacy.</p>
+      </div>
+    </section>
+  </div>
+  <script is:inline src="/fathers-log.js" defer></script>
+</SiteLayout>

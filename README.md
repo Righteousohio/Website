@@ -45,3 +45,7 @@ This branch applies the cinematic design to the homepage only. Motion uses nativ
 ### Original brand artwork
 
 Add the unmodified original files to `public/brand/` using the filenames in [the artwork guide](docs/brand-artwork.md). The header and footer use the primary mark, and the homepage Guide section and THE GUIDE page use the compass. The reveal animates the compass wrapper only, and the artwork remains static with reduced motion enabled. The site displays the organization name as text until the primary file is available.
+
+## Father’s Log prototype
+
+Open `/members/fathers-log/` from the member dashboard to try fictional records, calendar, filtering, and report exports. See the [Father’s Log architecture and roadmap](docs/fathers-log.md) for the production proposal.
