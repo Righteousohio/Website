@@ -69,3 +69,24 @@ input, select { display: block; min-width: 0; width: 100%; min-height: 44px; pad
   .sidebar nav [aria-current="page"] { box-shadow: inset 3px 0 var(--gold); }
   .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+.sidebar { background: color-mix(in srgb, var(--charcoal) 65%, var(--black)); }
+.sidebar nav a { border-radius: .55rem; }
+.sidebar nav a:hover { background: var(--charcoal); }
+.sidebar nav [aria-current="page"] { background: color-mix(in srgb, var(--gold) 13%, var(--black)); }
+.demo-banner { border-radius: 0 .55rem .55rem 0; }
+.panel { background: color-mix(in srgb, var(--charcoal) 62%, var(--black)); border-radius: .85rem; }
+.metric { border-top-color: color-mix(in srgb, var(--gold) 60%, var(--charcoal)); }
+.metric dd:first-of-type { font-variant-numeric: tabular-nums; }
+.bar { border-radius: 999px; }
+input, select, .primary { border-radius: .5rem; }
+@media (min-width: 62rem) {
+  .sidebar { position: sticky; align-self: start; inset-block-start: 0; min-height: 100vh; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .metric { animation: admin-arrive 420ms ease-out both; }
+  .metric:nth-child(3n + 2) { animation-delay: 50ms; }
+  .metric:nth-child(3n) { animation-delay: 100ms; }
+  .sidebar nav a { transition: background-color 160ms ease, color 160ms ease; }
+  @keyframes admin-arrive { from { opacity: .4; translate: 0 5px; } to { opacity: 1; translate: 0; } }
+}
