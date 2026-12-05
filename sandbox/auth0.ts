@@ -5,16 +5,26 @@ export type Auth0Env = {
   AUTH0_DEV_ENABLED?: string;
   AUTH0_CLIENT_SECRET?: string;
   AUTH0_TEST_SUBJECT?: string;
+  AUTH0_ISSUER?: string;
+  AUTH0_CLIENT_ID?: string;
+  APP_ORIGIN?: string;
 };
 
-const origin = 'http://127.0.0.1:8787';
-const issuer = 'https://dev-y4cj5yvoh7axtj2d.us.auth0.com/';
-const clientId = 'rD4CmCsaBdKJP9tz70SRa1twYXNB0Zjs';
-const callback = origin + '/auth/callback';
-const signedOut = origin + '/members/';
+const localOrigin = 'http://127.0.0.1:8787';
+const localIssuer = 'https://dev-y4cj5yvoh7axtj2d.us.auth0.com/';
+const localClientId = 'rD4CmCsaBdKJP9tz70SRa1twYXNB0Zjs';
 const stateCookie = 'rs_auth0_state';
 const sessionCookie = 'rs_auth0_dev';
-const keys = createRemoteJWKSet(new URL('.well-known/jwks.json', issuer));
+const providerKeys = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
+
+function signingKeys(issuer: string) {
+  let keys = providerKeys.get(issuer);
+  if (!keys) {
+    keys = createRemoteJWKSet(new URL('.well-known/jwks.json', issuer));
+    providerKeys.set(issuer, keys);
+  }
+  return keys;
+}
 
 function randomValue() {
   return base64url(crypto.getRandomValues(new Uint8Array(32)));
@@ -58,6 +68,11 @@ export async function purgeAuth0Development(db: D1Database, now: number) {
 
 export async function handleAuth0Development(request: Request, env: Auth0Env) {
   const url = new URL(request.url);
+  const origin = env.APP_ORIGIN ?? localOrigin;
+  const issuer = env.AUTH0_ISSUER ?? localIssuer;
+  const clientId = env.AUTH0_CLIENT_ID ?? localClientId;
+  const callback = origin + '/auth/callback';
+  const signedOut = origin + '/members/';
   if (env.AUTH0_DEV_ENABLED !== 'true' || url.origin !== origin) return response('Not found.', 404);
   if (!env.AUTH0_CLIENT_SECRET || !env.AUTH0_TEST_SUBJECT) {
     return response('Configure the development secret and fictional test user first.', 503);
@@ -108,7 +123,7 @@ export async function handleAuth0Development(request: Request, env: Auth0Env) {
       if (!exchange.ok) return response('Development token exchange failed. Check the Auth0 application settings.', 502, [clearState]);
       const result = await exchange.json<{ id_token?: unknown }>();
       if (typeof result.id_token !== 'string') return response('The identity response was incomplete.', 502, [clearState]);
-      const { payload } = await jwtVerify(result.id_token, keys, {
+      const { payload } = await jwtVerify(result.id_token, signingKeys(issuer), {
         issuer, audience: clientId, algorithms: ['RS256'], requiredClaims: ['sub', 'exp', 'iat', 'nonce'],
       });
       if (payload.nonce !== transaction.nonce || payload.email_verified !== true ||
