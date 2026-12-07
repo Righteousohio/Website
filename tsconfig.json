@@ -1,4 +1,4 @@
 {
   "extends": "astro/tsconfigs/strict",
-  "exclude": ["dist", "sandbox"]
+  "exclude": ["dist", "sandbox", "admin"]
 }

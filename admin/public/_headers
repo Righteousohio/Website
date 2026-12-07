@@ -1,0 +1,6 @@
+/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: private, no-store
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'

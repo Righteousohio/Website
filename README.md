@@ -67,3 +67,6 @@ Open `http://127.0.0.1:8787/members/sandbox/` (or use the port Wrangler prints).
 ### Optional Auth0 development sign-in
 
 See the [Auth0 development setup](docs/auth0-development.md) for local-only test sign-in, server-side secret setup, and the expected callback and logout URLs.
+## Administration portal prototype
+
+Run `npm run admin:dev` for the separate CRM prototype. See the [administration review and architecture](docs/admin-portal.md) for build commands, current functionality, security, integrations, and cost estimates.

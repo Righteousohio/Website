@@ -1,0 +1,38 @@
+---
+import AdminLayout from '../layouts/AdminLayout.astro';
+import { members, events } from '../content/demo';
+const metrics = [
+  ['Registered members', '240', '187 free · 42 paid · 11 sponsored'],
+  ['Subscription status', '42 active', '8 canceled · 12 expired'],
+  ['Recurring subscriptions', '$325.50', 'Monthly · $3,906 annualized'],
+  ['Charitable donations', '$4,850', 'Year to date · separate from subscriptions'],
+  ['THE GUIDE usage', '840 replies', 'This month · $3.36 estimated AI cost'],
+  ['Sponsored memberships', '11', 'Active sponsored placements'],
+];
+const growth = [['Jul', 146], ['Aug', 158], ['Sep', 174], ['Oct', 196], ['Nov', 219], ['Dec', 240]] as const;
+---
+<AdminLayout title="Organization overview" active="">
+  <p slot="intro">Membership, fundraising, and operations at a glance.</p>
+  <dl class="metrics">
+    {metrics.map(([label, value, detail]) => <div class="panel metric"><dt>{label}</dt><dd>{value}</dd><dd class="muted">{detail}</dd></div>)}
+  </dl>
+  <div class="columns">
+    <section class="panel">
+      <h2>Membership growth</h2>
+      <p class="muted">Registered members · July–December 2026</p>
+      <ol class="growth">
+        {growth.map(([month, count]) => <li><span>{month}</span><span class="bar" style={`--size:${count / 240 * 100}%`} aria-hidden="true"></span><strong>{count}</strong></li>)}
+      </ol>
+    </section>
+    <section class="panel">
+      <h2>Upcoming events</h2>
+      <ul class="records">{events.map((event) => <li><span><strong>{event.name}</strong><small>{event.detail}</small></span><time>{event.date}</time></li>)}</ul>
+      <a href="/events/">View events</a>
+    </section>
+  </div>
+  <section class="panel">
+    <h2>Recent registrations</h2>
+    <ul class="records">{members.slice(0, 3).map((member) => <li><span><strong>{member.name}</strong><small>{member.plan}</small></span><time datetime={member.joined}>{member.joined}</time></li>)}</ul>
+    <a href="/members/">View members</a>
+  </section>
+</AdminLayout>

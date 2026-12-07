@@ -1,0 +1,30 @@
+---
+import AdminLayout from '../layouts/AdminLayout.astro';
+import { members } from '../content/demo';
+const plans = [...new Set(members.map(({ plan }) => plan))];
+const statuses = [...new Set(members.map(({ status }) => status))];
+---
+<AdminLayout title="Member management" active="members">
+  <p slot="intro">Find a sample member, review their history, or export the visible fictional records.</p>
+  <section class="panel" aria-labelledby="directory">
+    <h2 id="directory">Member directory</h2>
+    <div class="filters">
+      <div><label for="member-search">Search by name or ID</label><input id="member-search" type="search" autocomplete="off" /></div>
+      <div><label for="member-plan">Plan</label><select id="member-plan"><option value="">All plans</option>{plans.map((plan) => <option>{plan}</option>)}</select></div>
+      <div><label for="member-status">Status</label><select id="member-status"><option value="">All statuses</option>{statuses.map((status) => <option>{status}</option>)}</select></div>
+      <button class="primary" id="export-members" type="button">Export sample CSV</button>
+    </div>
+    <p class="muted" id="member-results" role="status">{members.length} sample members</p>
+    <div class="member-list">
+      {members.map((member) => <details data-member={JSON.stringify(member)}>
+        <summary><strong>{member.name}</strong><span>{member.plan} · {member.status}</span></summary>
+        <dl class="profile"><dt>Member ID</dt><dd>{member.id}</dd><dt>Registered</dt><dd><time datetime={member.joined}>{member.joined}</time></dd><dt>Subscription history</dt><dd>{member.history}</dd></dl>
+      </details>)}
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Planned staff actions</h2>
+    <p>Update membership status, assign or end sponsorships, suspend access, and review deletion requests. These actions will require staff permissions and an audit record.</p>
+  </section>
+  <script is:inline src="/members.js" defer></script>
+</AdminLayout>
