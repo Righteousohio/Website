@@ -49,3 +49,21 @@ Add the unmodified original files to `public/brand/` using the filenames in [the
 ## Father’s Log prototype
 
 Open `/members/fathers-log/` from the member dashboard to try fictional records, calendar, filtering, and report exports. See the [Father’s Log architecture and roadmap](docs/fathers-log.md) for the production proposal.
+## Membership prototype
+
+Open `/members/` for the sample member dashboard and `/members/staff-preview/` for the staff concept. See the [membership foundation proposal](docs/member-platform.md) for authentication, server-side entitlements, and cost estimates.
+
+## Run the local membership sandbox
+
+```sh
+npm ci
+npm run sandbox:db
+npm run build
+npm run sandbox:dev
+```
+
+Open `http://127.0.0.1:8787/members/sandbox/` (or use the port Wrangler prints). Select a fictional account, then try a Guide reply with Community, Premium, and Expired membership. Only Premium should receive a reply. Select the save checkbox to try saved history. Data stays in the local D1 state directory. `npm run sandbox:check` type-checks the Worker.
+
+### Optional Auth0 development sign-in
+
+See the [Auth0 development setup](docs/auth0-development.md) for local-only test sign-in, server-side secret setup, and the expected callback and logout URLs.
