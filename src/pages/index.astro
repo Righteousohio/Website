@@ -1,4 +1,5 @@
 ---
+import BrandMark from '../components/BrandMark.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { featured, hrefFor } from '../content/sections';
 ---
@@ -21,7 +22,7 @@ import { featured, hrefFor } from '../content/sections';
     <div class="guide-feature">
       <div>
         <p class="eyebrow">Fatherhood guidance</p>
-        <h2 id="guide-heading">THE GUIDE</h2>
+        <h2 id="guide-heading" class="guide-mark-heading"><BrandMark variant="compass" /> THE GUIDE</h2>
         <p>Have a question about co-parenting, finding local support, or reconnecting with your child? Explore a sample question and find a place to start.</p>
         <a class="button" href="/the-guide/">Try the interactive preview</a>
       </div>

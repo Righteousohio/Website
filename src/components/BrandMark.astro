@@ -1,0 +1,18 @@
+---
+const marks = {
+  horizontal: ['rs-horizontal-dark.svg', 650, 180],
+  primary: ['rs-primary-light.svg', 500, 335],
+  monogram: ['rs-monogram-gold.svg', 200, 180],
+  compass: ['rs-compass-gold.svg', 200, 200],
+  guide: ['the-guide-icon.svg', 200, 200],
+} as const;
+
+interface Props {
+  variant: keyof typeof marks;
+  class?: string;
+}
+
+const { variant, class: className } = Astro.props;
+const [file, width, height] = marks[variant];
+---
+<img src={`/brand/${file}`} width={width} height={height} alt="" class={className} />

@@ -1,11 +1,11 @@
 ---
+import BrandMark from './BrandMark.astro';
 import { sections, hrefFor } from '../content/sections';
 ---
 <footer class="site-footer">
   <div class="wrap footer-inner">
     <div>
-      <a class="wordmark" href="/">Righteous<span>Society</span></a>
-      <p>Where fathers find their way.</p>
+      <a class="wordmark footer-lockup" href="/" aria-label="Righteous Society home. Where fathers find their way."><BrandMark variant="primary" /></a>
     </div>
     <nav aria-label="Footer navigation">
       <ul>{sections.map(({ slug, title }) => <li><a href={hrefFor(slug)}>{title}</a></li>)}</ul>
