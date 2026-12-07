@@ -2,7 +2,7 @@
 
 This dedicated Worker exercises Universal Login with one approved, email-verified test account. It serves only test sign-in and status pages. It has no public website assets, production routes, billing or member data. The existing Sites previews are independent.
 
-The planned test URL is `https://auth-dev.righteoussociety.org`. The apex domain and `www` stay out of this setup. The Worker fails closed on other hostnames and verifies Cloudflare Access authentication before serving a page or accepting an Auth0 redirect.
+The test URL is `https://auth-dev.righteoussociety.org`. The apex domain and `www` stay out of this setup. The Worker fails closed on other hostnames and verifies Cloudflare Access authentication before serving a page or accepting an Auth0 redirect.
 
 ## 1. Protect the test hostname
 
@@ -10,7 +10,13 @@ In the Cloudflare dashboard, open **Zero Trust → Access controls → Applicati
 
 ## 2. Set up an isolated Worker and database
 
-In **Workers & Pages**, create a **Worker** called `righteous-society-auth-dev` using the GitHub repository `Righteousohio/Website`. Use branch `phase-6/protected-auth0-preview` as the build branch of this separate Worker. Keep the root at the repository root and use the deploy command below. Disable branch preview builds. The config ships without an attached domain or automatic public worker URL.
+In **Workers & Pages**, create a **Worker** called `righteous-society-auth-dev` using the GitHub repository `Righteousohio/Website`. Use branch `phase-6/protected-auth0-preview` as the build branch of this separate Worker. Keep the root at the repository root and disable branch preview builds. The build command checks that Cloudflare's Git event came from the protected development branch and that the checked-out commit matches the event. Then it runs the sandbox type check.
+
+```sh
+test "${WORKERS_CI_BRANCH:-}" = "phase-6/protected-auth0-preview" && test -n "${WORKERS_CI_COMMIT_SHA:-}" && test "$(git rev-parse --verify HEAD)" = "$WORKERS_CI_COMMIT_SHA" && npm run sandbox:check
+```
+
+Use the following deploy command. The config ships without an attached domain or automatic public worker URL.
 
 ```sh
 npm run sandbox:auth-preview:deploy
@@ -54,4 +60,16 @@ In **Workers & Pages → righteous-society-auth-dev → Observability → Logs**
 
 The stages are environment, callback state, D1 transaction, code exchange, token response parsing, JWT verification, authorized identity and session creation. The final error or rejected checkpoint identifies the stage to investigate. An unfinished start can also identify where the invocation stopped. Set runtime Text `AUTH0_DEV_DIAGNOSTICS=false` after collecting the needed result to turn the custom messages off.
 
-If the Workers Builds build command pins the previous reviewed commit, update only the expected commit SHA to the reviewed preview revision and retry on the protected development branch. Keep preview URLs and `workers.dev` disabled, retain the exact custom hostname and Access application, and verify the active D1 and runtime bindings after the build. Do not enable invocation logging to collect these diagnostic messages.
+Retry the desired build on the protected development branch or trigger a fresh build. Confirm the commit in Workers Builds before reviewing the deployment. Keep preview URLs and `workers.dev` disabled, retain the exact custom hostname and Access application, and verify the active D1 and runtime bindings after the build. Do not enable invocation logging to collect these diagnostic messages.
+
+
+## Phase 6 completion review
+
+On December 7, 2026, the owner reported successful Universal Login, verified identity, a working session, sign-out back to `/members/`, and denial of direct `/auth/session` access after logout on Worker version `b09ed954`. Local regression checks used source revision `292b09601391c29fcff0b22bd4d42dcf5bc646f4` with fictional Access and Auth0 credentials and an isolated D1 database. These checks did not inspect the live account or database.
+
+- The Worker rejects another hostname, missing Access assertions, and assertions for a different audience. Auth0 login requires a one-time D1 transaction, state cookie, PKCE S256 verifier, matching nonce, RS256 token, configured audience, exact test subject and verified email. The token request rejects redirects.
+- An active session requires a D1 row matching the cookie digest, configured subject and expiry. The browser cookie is scoped to `/auth/` with Secure, HttpOnly and SameSite=Lax. Logout requires a POST with the exact origin. Tests rejected missing, null and foreign origins and GET, confirmed the D1 row was deleted by a valid POST, and replayed the old cookie to confirm a 401 even with a valid Access assertion. The session response uses `private, no-store`.
+- The sandbox type check, site type check, static site build and Wrangler dry run passed. The dry run included `DB`. Cloudflare runtime variables, secrets, and the currently deployed Worker were untouched by this review.
+- The full npm audit reports three high entries from one development dependency chain: Wrangler 4.170.0 → Miniflare → ws 8.21.0. The [ws advisory](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) concerns denial of service. The production-only audit reported zero findings. A separate lockfile trial with Wrangler 4.171.1 resolved ws 8.23.1 and reported zero findings. Test that candidate through the auth regression and deploy dry run before adopting it.
+
+The next phase is a protected, invite-only branded member portal slice. Map the verified Auth0 issuer and subject to an internal member ID, define the relationship between Access and member identity, and enforce the member session and record ownership on the server. Test anonymous access and attempts by one fictional member to reach another member's resources. Keep signup closed and use fictional data until that review is complete.
