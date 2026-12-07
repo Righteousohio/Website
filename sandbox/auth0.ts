@@ -236,7 +236,8 @@ export async function handleAuth0Development(request: Request, env: Auth0Env, di
       { headers: {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'private, no-store',
-        'Referrer-Policy': 'no-referrer',
+        // Preserve the Origin on the same-origin logout form POST.
+        'Referrer-Policy': 'same-origin',
         'X-Content-Type-Options': 'nosniff',
         'Content-Security-Policy': "default-src 'none'; form-action 'self' " + issuer + "; base-uri 'none'; frame-ancestors 'none'",
       } },
