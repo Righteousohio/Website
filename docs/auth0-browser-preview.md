@@ -43,3 +43,13 @@ There is no `SESSION_SECRET` to enter. The Worker uses random opaque session tok
 4. Set `AUTH0_DEV_ENABLED=true`. Open `https://auth-dev.righteoussociety.org/members/`, sign in through Access, and select **Sign in with Auth0**. Use only the verified test user. Confirm the success screen, then **Sign out**. The Auth0 test session should end while your separate Access session continues.
 
 Do not use this Worker for staff, billing, parenting records, or live member data. The remaining product integration is to connect verified identities to member IDs and require server-side entitlement and ownership checks on all data routes.
+
+## Temporary callback diagnostics
+
+The diagnostic revision writes `AUTH0_DEV_DIAG` console messages for Access-approved callback requests on the development hostname. The fields are a random per-request attempt ID, stage, outcome, a fixed reason label and, for Auth0's token endpoint, optionally its numeric status. The browser response and authorization checks are unchanged. The messages contain no request data, provider response bodies, raw exceptions, credentials, or identity values.
+
+In **Workers & Pages → righteous-society-auth-dev → Observability → Logs**, open **Live logs** or **Real-time logs**. Start the stream before opening a fresh `/auth/login` in a private browser window. Complete Access and Auth0 sign-in once. Filter for `AUTH0_DEV_DIAG` if the interface supports it, or inspect only console messages carrying that marker. Do not export or share raw invocation/request events, URLs, or headers because platform-generated metadata may contain the callback query. Copy only the diagnostic message's stage, result, reason, and numeric status. The new attempt does not reuse the callback URL.
+
+The stages are environment, callback state, D1 transaction, code exchange, token response parsing, JWT verification, authorized identity and session creation. The final error or rejected checkpoint identifies the stage to investigate. An unfinished start can also identify where the invocation stopped. Set runtime Text `AUTH0_DEV_DIAGNOSTICS=false` after collecting the needed result to turn the custom messages off.
+
+If the Workers Builds build command pins the previous reviewed commit, update only the expected commit SHA to the diagnostic revision and retry on the protected development branch. Keep preview URLs and `workers.dev` disabled, retain the exact custom hostname and Access application, and verify the active D1 and runtime bindings after the build. Do not enable invocation logging to collect these diagnostic messages.

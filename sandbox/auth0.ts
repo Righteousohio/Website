@@ -10,6 +10,43 @@ export type Auth0Env = {
   APP_ORIGIN?: string;
 };
 
+export type Auth0Stage = 'environment' | 'callback_state' | 'd1_transaction' | 'code_exchange'
+  | 'token_response' | 'jwt_verification' | 'authorized_identity' | 'session_creation';
+export type Auth0Diagnostic = (stage: Auth0Stage, result: 'start' | 'ok' | 'rejected' | 'error',
+  reason?: string, status?: number) => void;
+
+function safeFailure(stage: Auth0Stage, error: unknown) {
+  if (stage === 'code_exchange' && error instanceof DOMException &&
+      (error.name === 'TimeoutError' || error.name === 'AbortError')) return 'request_timed_out_or_aborted';
+  if (stage !== 'jwt_verification' || typeof error !== 'object' || !error || !('code' in error)) {
+    return 'exception';
+  }
+  switch (error.code) {
+    case 'ERR_JWT_EXPIRED': return 'expired_token';
+    case 'ERR_JWT_CLAIM_VALIDATION_FAILED': {
+      if (!('claim' in error)) return 'invalid_claim';
+      switch (error.claim) {
+        case 'iss': return 'issuer_claim_invalid';
+        case 'aud': return 'audience_claim_invalid';
+        case 'sub': return 'subject_claim_invalid';
+        case 'iat': return 'issued_at_claim_invalid';
+        case 'exp': return 'expiration_claim_invalid';
+        case 'nonce': return 'nonce_claim_missing_or_invalid';
+        default: return 'invalid_claim';
+      }
+    }
+    case 'ERR_JWKS_TIMEOUT': return 'signing_keys_timeout';
+    case 'ERR_JWKS_NO_MATCHING_KEY': return 'signing_key_not_found';
+    case 'ERR_JWKS_MULTIPLE_MATCHING_KEYS': return 'multiple_signing_keys';
+    case 'ERR_JWKS_INVALID': return 'invalid_signing_keys';
+    case 'ERR_JWS_SIGNATURE_VERIFICATION_FAILED': return 'invalid_signature';
+    case 'ERR_JOSE_ALG_NOT_ALLOWED': return 'algorithm_not_allowed';
+    case 'ERR_JWT_INVALID':
+    case 'ERR_JWS_INVALID': return 'malformed_token';
+    default: return 'jwt_verification_exception';
+  }
+}
+
 const localOrigin = 'http://127.0.0.1:8787';
 const localIssuer = 'https://dev-y4cj5yvoh7axtj2d.us.auth0.com/';
 const localClientId = 'rD4CmCsaBdKJP9tz70SRa1twYXNB0Zjs';
@@ -66,7 +103,7 @@ export async function purgeAuth0Development(db: D1Database, now: number) {
   ]);
 }
 
-export async function handleAuth0Development(request: Request, env: Auth0Env) {
+export async function handleAuth0Development(request: Request, env: Auth0Env, diagnostic?: Auth0Diagnostic) {
   const url = new URL(request.url);
   const origin = env.APP_ORIGIN ?? localOrigin;
   const issuer = env.AUTH0_ISSUER ?? localIssuer;
@@ -75,8 +112,10 @@ export async function handleAuth0Development(request: Request, env: Auth0Env) {
   const signedOut = origin + '/members/';
   if (env.AUTH0_DEV_ENABLED !== 'true' || url.origin !== origin) return response('Not found.', 404);
   if (!env.AUTH0_CLIENT_SECRET || !env.AUTH0_TEST_SUBJECT) {
+    diagnostic?.('environment', 'rejected', !env.AUTH0_CLIENT_SECRET ? 'client_secret_missing' : 'test_subject_missing');
     return response('Configure the development secret and fictional test user first.', 503);
   }
+  diagnostic?.('environment', 'ok');
   const now = Math.floor(Date.now() / 1000);
   const token = readCookie(request, sessionCookie);
   const session = token && await digest(token);
@@ -101,15 +140,30 @@ export async function handleAuth0Development(request: Request, env: Auth0Env) {
     const code = url.searchParams.get('code');
     const clearState = cookie(stateCookie, '', 0);
     if (!state || state !== readCookie(request, stateCookie) || !code || url.searchParams.has('error')) {
+      diagnostic?.('callback_state', 'rejected', 'state_code_or_provider_error');
       return response('Sign-in could not be completed. Start again at /auth/login.', 400, [clearState]);
     }
-    const transaction = await env.DB.prepare(`
-      DELETE FROM auth0_dev_transactions WHERE state_digest = ? AND expires_at > ?
-      RETURNING verifier, nonce
-    `).bind(await digest(state), now).first<{ verifier: string; nonce: string }>();
-    if (!transaction) return response('This sign-in link expired or was already used.', 400, [clearState]);
-
+    diagnostic?.('callback_state', 'ok');
+    diagnostic?.('d1_transaction', 'start');
+    let transaction;
     try {
+      transaction = await env.DB.prepare(`
+        DELETE FROM auth0_dev_transactions WHERE state_digest = ? AND expires_at > ?
+        RETURNING verifier, nonce
+      `).bind(await digest(state), now).first<{ verifier: string; nonce: string }>();
+    } catch (error) {
+      diagnostic?.('d1_transaction', 'error', 'transaction_read_or_consume_failed');
+      throw error;
+    }
+    if (!transaction) {
+      diagnostic?.('d1_transaction', 'rejected', 'transaction_missing_expired_or_used');
+      return response('This sign-in link expired or was already used.', 400, [clearState]);
+    }
+    diagnostic?.('d1_transaction', 'ok');
+
+    let stage: Auth0Stage = 'code_exchange';
+    try {
+      diagnostic?.(stage, 'start');
       const exchange = await fetch(new URL('oauth/token', issuer), {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -120,17 +174,39 @@ export async function handleAuth0Development(request: Request, env: Auth0Env) {
         redirect: 'error',
         signal: AbortSignal.timeout(8000),
       });
-      if (!exchange.ok) return response('Development token exchange failed. Check the Auth0 application settings.', 502, [clearState]);
+      if (!exchange.ok) {
+        diagnostic?.(stage, 'rejected', 'token_endpoint_http_error', exchange.status);
+        return response('Development token exchange failed. Check the Auth0 application settings.', 502, [clearState]);
+      }
+      diagnostic?.(stage, 'ok', undefined, exchange.status);
+      stage = 'token_response';
       const result = await exchange.json<{ id_token?: unknown }>();
-      if (typeof result.id_token !== 'string') return response('The identity response was incomplete.', 502, [clearState]);
+      if (typeof result.id_token !== 'string') {
+        diagnostic?.(stage, 'rejected', 'id_token_missing_or_invalid_type');
+        return response('The identity response was incomplete.', 502, [clearState]);
+      }
+      diagnostic?.(stage, 'ok');
+      stage = 'jwt_verification';
+      diagnostic?.(stage, 'start');
       const { payload } = await jwtVerify(result.id_token, signingKeys(issuer), {
         issuer, audience: clientId, algorithms: ['RS256'], requiredClaims: ['sub', 'exp', 'iat', 'nonce'],
       });
-      if (payload.nonce !== transaction.nonce || payload.email_verified !== true ||
-          payload.sub !== env.AUTH0_TEST_SUBJECT || Array.isArray(payload.aud) ||
-          (payload.azp !== undefined && payload.azp !== clientId)) {
+      diagnostic?.(stage, 'ok');
+      stage = 'authorized_identity';
+      const identityFailure = [
+        [payload.nonce !== transaction.nonce, 'nonce_mismatch'],
+        [payload.email_verified !== true, 'email_not_verified'],
+        [payload.sub !== env.AUTH0_TEST_SUBJECT, 'test_subject_mismatch'],
+        [Array.isArray(payload.aud), 'multiple_audiences'],
+        [payload.azp !== undefined && payload.azp !== clientId, 'authorized_party_mismatch'],
+      ].find(([failed]) => failed);
+      if (identityFailure) {
+        diagnostic?.(stage, 'rejected', String(identityFailure[1]));
         return response('Only the configured, email-verified test account can sign in.', 403, [clearState]);
       }
+      diagnostic?.(stage, 'ok');
+      stage = 'session_creation';
+      diagnostic?.(stage, 'start');
       const next = randomValue();
       const expires = Math.min(now + 3600, payload.exp!);
       await env.DB.batch([
@@ -138,8 +214,10 @@ export async function handleAuth0Development(request: Request, env: Auth0Env) {
         env.DB.prepare('INSERT INTO auth0_dev_sessions VALUES (?, ?, ?)')
           .bind(await digest(next), await digest(issuer + payload.sub), expires),
       ]);
+      diagnostic?.(stage, 'ok');
       return response(null, 302, [clearState, cookie(sessionCookie, next, expires - now)], origin + '/auth/session');
-    } catch {
+    } catch (error) {
+      diagnostic?.(stage, 'error', safeFailure(stage, error));
       return response('The development identity could not be verified.', 403, [clearState]);
     }
   }

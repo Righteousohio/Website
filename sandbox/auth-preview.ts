@@ -1,9 +1,10 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { handleAuth0Development, type Auth0Env } from './auth0';
+import { handleAuth0Development, type Auth0Diagnostic, type Auth0Env } from './auth0';
 
 type Env = Auth0Env & {
   ACCESS_TEAM_DOMAIN?: string;
   ACCESS_AUDIENCE?: string;
+  AUTH0_DEV_DIAGNOSTICS?: string;
 };
 
 const previewOrigin = 'https://auth-dev.righteoussociety.org';
@@ -44,8 +45,14 @@ export default {
     const url = new URL(request.url);
     if (url.origin !== previewOrigin) return text('Not found.', 404);
     if (!(await verifyAccess(request, env))) return text('Private development preview. Access sign-in is required.', 401);
+    const shouldLog = env.AUTH0_DEV_DIAGNOSTICS !== 'false' && request.method === 'GET' && url.pathname === '/auth/callback';
+    const attempt = shouldLog ? crypto.randomUUID() : undefined;
+    const diagnostic: Auth0Diagnostic | undefined = attempt ? (stage, result, reason, status) => {
+      console.info('AUTH0_DEV_DIAG', { attempt, stage, result, reason, status });
+    } : undefined;
     if (env.APP_ORIGIN !== previewOrigin || env.AUTH0_ISSUER !== allowedIssuer ||
         !env.AUTH0_CLIENT_ID || !env.DB || env.AUTH0_DEV_ENABLED !== 'true') {
+      diagnostic?.('environment', 'rejected', 'preview_runtime_configuration_incomplete');
       return text('Development authentication is disabled or incomplete.', 503);
     }
     if (request.method === 'GET' && ['/', '/members/'].includes(url.pathname)) {
@@ -62,7 +69,7 @@ export default {
     if (!url.pathname.startsWith('/auth/')) return text('Not found.', 404);
 
     try {
-      return await handleAuth0Development(request, env);
+      return await handleAuth0Development(request, env, diagnostic);
     } catch {
       return text('Development authentication is temporarily unavailable.', 503);
     }
