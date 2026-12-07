@@ -1,0 +1,15 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "righteous-society-member-dev",
+  "main": "member-preview.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  "rules": [{ "type": "Data", "globs": ["**/*.woff2", "**/*.webp"], "fallthrough": true }],
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "righteous-society-member-dev",
+    "database_id": "00000000-0000-0000-0000-000000000000"
+  }]
+}

@@ -7,5 +7,5 @@
     "types": ["@cloudflare/workers-types"],
     "skipLibCheck": true
   },
-  "include": ["worker.ts", "auth-preview.ts"]
+  "include": ["worker.ts", "auth-preview.ts", "member-preview.ts", "member-assets.d.ts"]
 }

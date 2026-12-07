@@ -3,21 +3,24 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const databaseId = process.env.AUTH_PREVIEW_D1_DATABASE_ID;
+const args = process.argv.slice(2);
+const memberPreview = args[0] === '--member-portal';
+if (memberPreview) args.shift();
+const variable = memberPreview ? 'MEMBER_PREVIEW_D1_DATABASE_ID' : 'AUTH_PREVIEW_D1_DATABASE_ID';
+const databaseId = process.env[variable];
 const unsetId = '00000000-0000-0000-0000-000000000000';
 if (!databaseId || databaseId === unsetId || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(databaseId)) {
-  console.error('Set AUTH_PREVIEW_D1_DATABASE_ID to the existing development D1 database UUID.');
+  console.error(`Set ${variable} to the existing development D1 database UUID.`);
   process.exit(1);
 }
 
-const args = process.argv.slice(2);
 if (args.length > 1 || (args.length === 1 && args[0] !== '--dry-run')) {
-  console.error('Only --dry-run is supported.');
+  console.error('Only --dry-run is supported after selecting the preview Worker.');
   process.exit(1);
 }
 
 const sandbox = fileURLToPath(new URL('.', import.meta.url));
-const config = JSON.parse(readFileSync(join(sandbox, 'wrangler.auth-preview.jsonc'), 'utf8'));
+const config = JSON.parse(readFileSync(join(sandbox, memberPreview ? 'wrangler.member-preview.jsonc' : 'wrangler.auth-preview.jsonc'), 'utf8'));
 config.main = join(sandbox, config.main);
 delete config.$schema;
 config.d1_databases[0].database_id = databaseId;

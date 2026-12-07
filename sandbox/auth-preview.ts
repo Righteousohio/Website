@@ -18,7 +18,7 @@ function text(message: string, status: number) {
   });
 }
 
-async function verifyAccess(request: Request, env: Env) {
+export async function verifyAccess(request: Request, env: Pick<Env, 'ACCESS_TEAM_DOMAIN' | 'ACCESS_AUDIENCE'>) {
   const assertion = request.headers.get('Cf-Access-Jwt-Assertion');
   const team = env.ACCESS_TEAM_DOMAIN;
   if (!assertion || !team || !env.ACCESS_AUDIENCE ||
@@ -34,7 +34,7 @@ async function verifyAccess(request: Request, env: Env) {
     const { payload } = await jwtVerify(assertion, keys, {
       issuer, audience: env.ACCESS_AUDIENCE, algorithms: ['RS256'], requiredClaims: ['exp', 'sub'],
     });
-    return typeof payload.sub === 'string' && payload.sub.length > 0;
+    return typeof payload.sub === 'string' && payload.sub ? payload.sub : false;
   } catch {
     return false;
   }

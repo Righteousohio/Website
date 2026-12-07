@@ -71,7 +71,7 @@ function base64url(bytes: Uint8Array) {
   return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
 
-async function digest(value: string) {
+export async function digest(value: string) {
   return base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))));
 }
 
@@ -103,7 +103,18 @@ export async function purgeAuth0Development(db: D1Database, now: number) {
   ]);
 }
 
-export async function handleAuth0Development(request: Request, env: Auth0Env, diagnostic?: Auth0Diagnostic) {
+export async function readSessionDigest(request: Request) {
+  const token = readCookie(request, sessionCookie);
+  return token ? digest(token) : undefined;
+}
+
+type MemberLogin = {
+  resolveIdentity: (issuer: string, subject: string) => Promise<string | null>;
+};
+
+export async function handleAuth0Development(
+  request: Request, env: Auth0Env, diagnostic?: Auth0Diagnostic, memberLogin?: MemberLogin,
+) {
   const url = new URL(request.url);
   const origin = env.APP_ORIGIN ?? localOrigin;
   const issuer = env.AUTH0_ISSUER ?? localIssuer;
@@ -111,14 +122,13 @@ export async function handleAuth0Development(request: Request, env: Auth0Env, di
   const callback = origin + '/auth/callback';
   const signedOut = origin + '/members/';
   if (env.AUTH0_DEV_ENABLED !== 'true' || url.origin !== origin) return response('Not found.', 404);
-  if (!env.AUTH0_CLIENT_SECRET || !env.AUTH0_TEST_SUBJECT) {
+  if (!env.AUTH0_CLIENT_SECRET || (!memberLogin && !env.AUTH0_TEST_SUBJECT)) {
     diagnostic?.('environment', 'rejected', !env.AUTH0_CLIENT_SECRET ? 'client_secret_missing' : 'test_subject_missing');
     return response('Configure the development secret and fictional test user first.', 503);
   }
   diagnostic?.('environment', 'ok');
   const now = Math.floor(Date.now() / 1000);
-  const token = readCookie(request, sessionCookie);
-  const session = token && await digest(token);
+  const session = await readSessionDigest(request);
 
   if (url.pathname === '/auth/login' && request.method === 'GET') {
     await purgeAuth0Development(env.DB, now);
@@ -199,13 +209,20 @@ export async function handleAuth0Development(request: Request, env: Auth0Env, di
       const identityFailure = [
         [payload.nonce !== transaction.nonce, 'nonce_mismatch'],
         [payload.email_verified !== true, 'email_not_verified'],
-        [payload.sub !== env.AUTH0_TEST_SUBJECT, 'test_subject_mismatch'],
+        [!memberLogin && payload.sub !== env.AUTH0_TEST_SUBJECT, 'test_subject_mismatch'],
         [Array.isArray(payload.aud), 'multiple_audiences'],
         [payload.azp !== undefined && payload.azp !== clientId, 'authorized_party_mismatch'],
       ].find(([failed]) => failed);
       if (identityFailure) {
         diagnostic?.(stage, 'rejected', String(identityFailure[1]));
         return response('Only the configured, email-verified test account can sign in.', 403, [clearState]);
+      }
+      const identity = memberLogin
+        ? await memberLogin.resolveIdentity(issuer, payload.sub!)
+        : await digest(issuer + payload.sub);
+      if (!identity) {
+        diagnostic?.(stage, 'rejected', 'member_invitation_missing');
+        return response('This identity has no active invitation.', 403, [clearState]);
       }
       diagnostic?.(stage, 'ok');
       stage = 'session_creation';
@@ -215,17 +232,17 @@ export async function handleAuth0Development(request: Request, env: Auth0Env, di
       await env.DB.batch([
         env.DB.prepare('DELETE FROM auth0_dev_sessions WHERE token_digest = ?').bind(session || null),
         env.DB.prepare('INSERT INTO auth0_dev_sessions VALUES (?, ?, ?)')
-          .bind(await digest(next), await digest(issuer + payload.sub), expires),
+          .bind(await digest(next), identity, expires),
       ]);
       diagnostic?.(stage, 'ok');
-      return response(null, 302, [clearState, cookie(sessionCookie, next, expires - now)], origin + '/auth/session');
+      return response(null, 302, [clearState, cookie(sessionCookie, next, expires - now)], origin + (memberLogin ? '/auth/member/' : '/auth/session'));
     } catch (error) {
       diagnostic?.(stage, 'error', safeFailure(stage, error));
       return response('The development identity could not be verified.', 403, [clearState]);
     }
   }
 
-  if (url.pathname === '/auth/session' && request.method === 'GET') {
+  if (!memberLogin && url.pathname === '/auth/session' && request.method === 'GET') {
     const match = session && await env.DB.prepare(`
       SELECT 1 FROM auth0_dev_sessions
       WHERE token_digest = ? AND subject_digest = ? AND expires_at > ?
