@@ -171,11 +171,14 @@ export async function handleAuth0Development(request: Request, env: Auth0Env, di
           grant_type: 'authorization_code', code, redirect_uri: callback,
           client_id: clientId, client_secret: env.AUTH0_CLIENT_SECRET, code_verifier: transaction.verifier,
         }),
-        redirect: 'error',
+        // Workers requires manual mode to prevent forwarding credentials on redirects.
+        redirect: 'manual',
         signal: AbortSignal.timeout(8000),
       });
       if (!exchange.ok) {
-        diagnostic?.(stage, 'rejected', 'token_endpoint_http_error', exchange.status);
+        const reason = exchange.status >= 300 && exchange.status < 400
+          ? 'token_endpoint_redirect' : 'token_endpoint_http_error';
+        diagnostic?.(stage, 'rejected', reason, exchange.status);
         return response('Development token exchange failed. Check the Auth0 application settings.', 502, [clearState]);
       }
       diagnostic?.(stage, 'ok', undefined, exchange.status);

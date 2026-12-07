@@ -13,10 +13,12 @@ In the Cloudflare dashboard, open **Zero Trust → Access controls → Applicati
 In **Workers & Pages**, create a **Worker** called `righteous-society-auth-dev` using the GitHub repository `Righteousohio/Website`. Use branch `phase-6/protected-auth0-preview` as the build branch of this separate Worker. Keep the root at the repository root and use the deploy command below. Disable branch preview builds. The config ships without an attached domain or automatic public worker URL.
 
 ```sh
-npx wrangler deploy --config sandbox/wrangler.auth-preview.jsonc
+npm run sandbox:auth-preview:deploy
 ```
 
-Under **Storage & databases → D1**, create an empty development database such as `righteous-society-auth-dev`. In the database's **Console**, run the SQL from [the authentication migration](../sandbox/migrations/0002_auth0_dev.sql) once. In the development Worker's **Bindings** tab, add that database as binding `DB`. Keep the database isolated from any future production one. Recheck the binding after Git deployments, or record the development D1 database ID in this Worker's Wrangler configuration before enabling automatic updates.
+Under **Storage & databases → D1**, create an empty development database such as `righteous-society-auth-dev`. In the database's **Console**, run the SQL from [the authentication migration](../sandbox/migrations/0002_auth0_dev.sql) once. Use the existing development database if it has already been created and migrated. On its D1 **Overview** page, copy the **Database ID**. In **Workers & Pages → righteous-society-auth-dev → Settings → Builds → Build variables and secrets**, add the Text build variable `AUTH_PREVIEW_D1_DATABASE_ID` with that ID. This is a build variable, separate from the Worker runtime variables below.
+
+The deploy script requires this UUID before it invokes Wrangler and explicitly includes D1 binding `DB` in the upload. The checked-in config uses an all-zero placeholder so a raw Wrangler deploy cannot bind a real database using that file alone. Keep the deploy command above and keep `keep_vars: true` to retain dashboard-managed runtime text values. Keep the Auth0 client secret in the development Worker's runtime secrets. After a deploy, confirm the active version lists `DB` pointing to the existing development database.
 
 ## 3. Enter the runtime configuration
 
@@ -52,4 +54,4 @@ In **Workers & Pages → righteous-society-auth-dev → Observability → Logs**
 
 The stages are environment, callback state, D1 transaction, code exchange, token response parsing, JWT verification, authorized identity and session creation. The final error or rejected checkpoint identifies the stage to investigate. An unfinished start can also identify where the invocation stopped. Set runtime Text `AUTH0_DEV_DIAGNOSTICS=false` after collecting the needed result to turn the custom messages off.
 
-If the Workers Builds build command pins the previous reviewed commit, update only the expected commit SHA to the diagnostic revision and retry on the protected development branch. Keep preview URLs and `workers.dev` disabled, retain the exact custom hostname and Access application, and verify the active D1 and runtime bindings after the build. Do not enable invocation logging to collect these diagnostic messages.
+If the Workers Builds build command pins the previous reviewed commit, update only the expected commit SHA to the reviewed preview revision and retry on the protected development branch. Keep preview URLs and `workers.dev` disabled, retain the exact custom hostname and Access application, and verify the active D1 and runtime bindings after the build. Do not enable invocation logging to collect these diagnostic messages.
