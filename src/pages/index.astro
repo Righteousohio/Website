@@ -1,61 +1,100 @@
 ---
 import BrandMark from '../components/BrandMark.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
-import { featured, hrefFor } from '../content/sections';
+import { sections, hrefFor } from '../content/sections';
+import '../styles/home.css';
+
+const programSlugs = ['fatherhood-files', 'empty-chair', 'playbook', 'built-different', 'roundtable', 'way-forward'];
+const programs = sections.filter(({ slug }) => programSlugs.includes(slug));
+const pathways = [
+  ['Find support', 'Find resources and referrals for your next step.', '/way-forward/'],
+  ['Explore resources', 'Read about parenting or pick up a practical tool.', '#resources'],
+  ['Find community', 'Explore conversations and shared experiences.', '/roundtable/'],
+];
+const guideTopics = [
+  ['parenting', 'Parenting and co-parenting'],
+  ['court', 'Custody and family court'],
+  ['relationships', 'Father-child relationships'],
+];
 ---
 <SiteLayout title="Where fathers find their way" description="Righteous Society helps fathers strengthen relationships with their children and find education, resources, and community support.">
-  <section class="hero">
-    <img class="hero-photo" src="/images/fatherhood-road.webp" alt="A father and child walking hand in hand toward a city skyline at sunset" width="1536" height="1024" fetchpriority="high" />
-    <div class="wrap hero-inner">
-      <div class="hero-copy">
+  <div class="home-journey">
+    <section class="journey-hero" aria-labelledby="journey-title">
+      <img class="journey-photo" src="/images/fatherhood-road.webp" alt="A father and child walking hand in hand toward a city skyline at sunset" width="1536" height="1024" fetchpriority="high" />
+      <div class="wrap journey-hero-inner">
         <p class="eyebrow">Righteous Society</p>
-        <h1>Where fathers<br /> find their <em>way.</em></h1>
-        <p>Practical resources, mentorship, and community for fathers building stronger relationships with their children.</p>
+        <h1 id="journey-title">Where fathers<br class="journey-break" /> find their <em>way.</em></h1>
+        <p class="journey-intro">Practical resources, mentorship, and community for fathers building stronger relationships with their children.</p>
         <div class="actions">
           <a class="button" href="/the-guide/">Explore THE GUIDE</a>
           <a class="button button-outline" href="#resources">Browse resources</a>
         </div>
       </div>
-    </div>
-  </section>
-  <section class="wrap guide-callout" aria-labelledby="guide-heading">
-    <div class="guide-feature">
-      <div>
-        <p class="eyebrow">Fatherhood guidance</p>
-        <h2 id="guide-heading" class="guide-mark-heading"><BrandMark variant="compass" /> THE GUIDE</h2>
-        <p>Have a question about co-parenting, finding local support, or reconnecting with your child? Explore a sample question and find a place to start.</p>
-        <a class="button" href="/the-guide/">Try the interactive preview</a>
+    </section>
+
+    <section class="journey-light journey-mission" aria-labelledby="mission">
+      <div class="wrap journey-mission-inner">
+        <div>
+          <p class="eyebrow">Our mission</p>
+          <h2 id="mission">Stronger relationships start with support.</h2>
+        </div>
+        <div class="journey-mission-body">
+          <p>Righteous Society helps fathers navigate fatherhood, strengthen relationships with their children, and work through personal challenges. We’re building a place to find education, mentorship, and community support.</p>
+          <a class="journey-link" href="/about/">About Righteous Society <span aria-hidden="true">→</span></a>
+        </div>
+        <nav class="journey-pathways" aria-label="Find your next step">
+          {pathways.map(([title, copy, href]) => (
+            <a href={href}><strong>{title}</strong><span>{copy}</span><span class="journey-arrow" aria-hidden="true">→</span></a>
+          ))}
+        </nav>
       </div>
-      <div class="guide-choices">
-        <h3>Explore a topic</h3>
-        <ul>
-          <li><a href="/the-guide/#parenting">Parenting and co-parenting</a></li>
-          <li><a href="/the-guide/#court">Custody and family court</a></li>
-          <li><a href="/the-guide/#relationships">Father-child relationships</a></li>
+    </section>
+
+    <section class="journey-guide" aria-labelledby="guide-heading">
+      <div class="wrap journey-guide-inner">
+        <div class="journey-guide-copy">
+          <p class="eyebrow">Fatherhood guidance</p>
+          <h2 id="guide-heading">THE GUIDE</h2>
+          <p>Have a question about co-parenting, finding local support, or reconnecting with your child? Explore a sample question and find a place to start.</p>
+          <a class="button" href="/the-guide/">Try the interactive preview</a>
+        </div>
+        <div class="journey-guide-mark"><BrandMark variant="compass" /></div>
+        <div class="journey-guide-topics">
+          <h3>Explore a topic</h3>
+          <ul>{guideTopics.map(([slug, title]) => (
+            <li><a href={`/the-guide/#${slug}`}>{title}<span aria-hidden="true">→</span></a></li>
+          ))}</ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="journey-light journey-programs" id="resources" aria-labelledby="resource-heading">
+      <div class="wrap journey-program-inner">
+        <div class="journey-program-intro">
+          <p class="eyebrow">Programs and resources</p>
+          <h2 id="resource-heading">Find your starting point.</h2>
+        </div>
+        <ul class="journey-program-list">
+          {programs.map(({ slug, title, description }) => (
+            <li><a href={hrefFor(slug)}><h3>{title}</h3><p>{description}</p><span aria-hidden="true">→</span></a></li>
+          ))}
         </ul>
       </div>
-    </div>
-  </section>
-  <section class="wrap mission" aria-labelledby="mission">
-    <p class="eyebrow">Our mission</p>
-    <div>
-      <h2 id="mission">Stronger relationships start with support.</h2>
-      <p>Righteous Society helps fathers navigate fatherhood, strengthen relationships with their children, and work through personal challenges. We’re building a place to find education, mentorship, and community support.</p>
-      <a class="text-link" href="/about/">About Righteous Society</a>
-    </div>
-  </section>
-  <section class="resources" id="resources" aria-labelledby="resource-heading">
-    <div class="wrap">
-      <p class="eyebrow">Featured resources</p>
-      <h2 id="resource-heading">Find your starting point.</h2>
-      <div class="resource-grid">
-        {featured.map(({ slug, title, description }) => (
-          <article class="resource-card">
-            <h3><a href={hrefFor(slug)}>{title}</a></h3>
-            <p>{description}</p>
-          </article>
-        ))}
+    </section>
+
+    <section class="journey-support" aria-labelledby="support-heading">
+      <div class="wrap journey-support-inner">
+        <div>
+          <p class="eyebrow">Support the mission</p>
+          <h2 id="support-heading">Help more fathers find their way.</h2>
+          <p>Volunteer, mentor, or partner with Righteous Society. Explore how giving can support fathers and their families as our work grows.</p>
+          <div class="actions">
+            <a class="button" href="/get-involved/">Get involved</a>
+            <a class="button button-outline" href="/support/">Ways to give</a>
+          </div>
+        </div>
+        <BrandMark variant="monogram" class="journey-support-mark" />
       </div>
-    </div>
-  </section>
+    </section>
+  </div>
 </SiteLayout>
