@@ -1,5 +1,6 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
+import GuideCompass from '../../components/GuideCompass.astro';
 import '../../styles/member-dashboard.css';
 
 const navigation = [
@@ -37,6 +38,13 @@ const navigation = [
         <div><dt>Sample conversations</dt><dd>1</dd></div>
       </dl>
 
+      <section class="member-card member-progress" aria-labelledby="progress-title">
+        <h2 id="progress-title">Your journey</h2>
+        <GuideCompass />
+        <p>Sample milestone plan</p>
+        <progress value="1" max="3" aria-label="One of three sample milestones complete">1 of 3</progress>
+        <details><summary>See the sample steps</summary><ol><li>Save a useful resource · complete</li><li>Explore a Guide topic</li><li>Review your planning tools</li></ol></details>
+      </section>
       <section class="member-guide" aria-labelledby="guide-title">
         <div>
           <p class="eyebrow">Premium membership</p>

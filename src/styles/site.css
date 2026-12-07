@@ -1,13 +1,8 @@
 :root {
-  color-scheme: dark;
-  --gold: #C6922A;
-  --black: #0B0B0B;
-  --ivory: #F5F1E6;
-  --charcoal: #2A2A2A;
   --line: color-mix(in srgb, var(--ivory) 24%, var(--charcoal));
-  --body: 'Montserrat Variable', Montserrat, system-ui, sans-serif;
-  --gutter: clamp(1rem, 5vw, 4.5rem);
-  --wide: 77rem;
+  --body: var(--font-brand);
+  --gutter: var(--space-gutter);
+  --wide: var(--measure-wide);
 }
 
 *, *::before, *::after { box-sizing: border-box; }

@@ -1,0 +1,42 @@
+:root {
+  color-scheme: dark;
+  --navy: #14283F;
+  --black: #0B0B0B;
+  --ivory: #F5F1E6;
+  --gold: #C6922A;
+  --horizon: #829BB5;
+  --charcoal: #2A2A2A;
+  --surface: var(--navy);
+  --canvas: var(--black);
+  --ink: var(--ivory);
+  --muted-ink: #c3d2e1;
+  --accent: #e7bb61;
+  --focus: #a9c7e5;
+  --stroke: color-mix(in srgb, var(--horizon) 46%, var(--navy));
+  --font-brand: 'Montserrat Variable', Montserrat, system-ui, sans-serif;
+  --space-section: clamp(3rem, 8vw, 8rem);
+  --space-gutter: clamp(1rem, 5vw, 4.5rem);
+  --measure-wide: 79rem;
+  --edge: .4rem;
+  --shadow-float: 0 14px 38px #0b0b0b38;
+  --motion-quick: 180ms;
+  --motion-enter: 700ms;
+  --motion-ease: cubic-bezier(.16,.75,.22,1);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --surface: #fffaf0;
+  --canvas: var(--ivory);
+  --ink: var(--navy);
+  --muted-ink: #354e68;
+  --accent: #704807;
+  --focus: #16446d;
+  --stroke: #8a99a6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) {
+    animation-duration: 200ms;
+  }
+}

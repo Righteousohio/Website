@@ -30,9 +30,9 @@ const topics = [
         <p>This preview uses prewritten examples. It provides educational information only. For legal or medical advice about your circumstances, speak with a qualified professional.</p>
       </div>
     </div>
-    <div class="guide-topics">
+    <div class="guide-topics guide-workspace">
       {topics.map(({ id, title, prompt, next, href, label }) => (
-        <details id={id}><summary>{title}</summary><div><h3>{prompt}</h3><p>{next}</p><a class="text-link" href={href}>{label}</a></div></details>
+        <details id={id}><summary>{title}</summary><div><h3>{prompt}</h3><p class="guide-answer">{next}</p><a class="text-link" href={href}>{label}</a></div></details>
       ))}
     </div>
   </section>

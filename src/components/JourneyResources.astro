@@ -1,0 +1,21 @@
+---
+import { sections, hrefFor } from '../content/sections';
+import { journeyProgram } from '../content/journey';
+import GuideCompass from './GuideCompass.astro';
+---
+<div class="journey-directory">
+  <GuideCompass />
+  <ul class="journey-programs">
+    {sections.flatMap((section) => {
+      const program = journeyProgram(section.slug);
+      if (!program) return [];
+      return <li class:list={['journey-card', `tone-${program.tone}`]} data-reveal>
+        <a href={hrefFor(section.slug)}>
+          <span class="journey-card-label">{program.label}</span>
+          <strong>{section.title}</strong>
+          <span>{section.description}</span>
+        </a>
+      </li>;
+    })}
+  </ul>
+</div>

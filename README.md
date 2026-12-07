@@ -70,3 +70,7 @@ See the [Auth0 development setup](docs/auth0-development.md) for local-only test
 ## Administration portal prototype
 
 Run `npm run admin:dev` for the separate CRM prototype. See the [administration review and architecture](docs/admin-portal.md) for build commands, current functionality, security, integrations, and cost estimates.
+
+## The Journey design system
+
+Read the [design system](docs/design-system.md) and [development instructions](AGENTS.md) before visual changes. The design checkpoint is `checkpoint/the-journey-before-design`.

@@ -1,12 +1,7 @@
 :root {
-  color-scheme: dark;
-  --gold: #C6922A;
-  --black: #0B0B0B;
-  --ivory: #F5F1E6;
-  --charcoal: #2A2A2A;
   --border: color-mix(in srgb, var(--ivory) 24%, var(--charcoal));
   --muted: color-mix(in srgb, var(--ivory) 75%, var(--charcoal));
-  font: 1rem/1.55 'Montserrat Variable', Montserrat, sans-serif;
+  font: 1rem/1.55 var(--font-brand);
 }
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--black); color: var(--ivory); }
@@ -90,3 +85,15 @@ input, select, .primary { border-radius: .5rem; }
   .sidebar nav a { transition: background-color 160ms ease, color 160ms ease; }
   @keyframes admin-arrive { from { opacity: .4; translate: 0 5px; } to { opacity: 1; translate: 0; } }
 }
+
+body { color: var(--ink); background: var(--canvas); }
+a { color: var(--ink); }
+:focus-visible { outline-color: var(--focus); }
+.sidebar, .panel, .demo-banner { color: var(--ink); background: var(--surface); border-color: var(--stroke); }
+.sidebar p, .muted, .records small, .page-head p, .member-list summary span { color: var(--muted-ink); }
+.sidebar nav a:hover, .sidebar nav [aria-current="page"] { background: var(--canvas); }
+.sidebar nav [aria-current="page"], .brand span, .demo-banner strong, .metric dd:first-of-type, .panel > a { color: var(--accent); }
+input, select { color: var(--ink); background: var(--canvas); border-color: var(--stroke); }
+.appearance-toggle { margin-top: 1rem; padding: .45rem .75rem; min-height: 44px; border: 1px solid var(--stroke); background: transparent; color: var(--ink); cursor: pointer; }
+.growth-details { margin-top: .6rem; }
+.growth-details summary { min-height: 44px; padding-block: .5rem; cursor: pointer; color: var(--accent); }

@@ -23,6 +23,9 @@ const growth = [['Jul', 146], ['Aug', 158], ['Sep', 174], ['Oct', 196], ['Nov', 
       <ol class="growth">
         {growth.map(([month, count]) => <li><span>{month}</span><span class="bar" style={`--size:${count / 240 * 100}%`} aria-hidden="true"></span><strong>{count}</strong></li>)}
       </ol>
+      <details class="growth-details"><summary>View monthly growth</summary><ul class="records">
+        {growth.slice(1).map(([month, count], index) => <li><strong>{month}</strong><span>+{count - growth[index][1]} sample members</span></li>)}
+      </ul></details>
     </section>
     <section class="panel">
       <h2>Upcoming events</h2>

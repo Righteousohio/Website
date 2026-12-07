@@ -7,6 +7,7 @@ import { sections, hrefFor } from '../content/sections';
     <div>
       <BrandLink />
       <p>Where fathers find their way.</p>
+      <button type="button" class="appearance-toggle" data-theme-switch hidden>Light appearance</button>
     </div>
     <nav aria-label="Footer navigation">
       <ul>{sections.map(({ slug, title }) => <li><a href={hrefFor(slug)}>{title}</a></li>)}</ul>

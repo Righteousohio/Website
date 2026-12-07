@@ -1,5 +1,7 @@
 ---
 import '@fontsource-variable/montserrat/wght.css';
+import '../../../design/tokens.css';
+import appearanceScript from '../../../design/appearance.js?url&no-inline';
 import '../styles/admin.css';
 import { areas } from '../content/demo';
 interface Props { title: string; active: string; }
@@ -23,6 +25,7 @@ const nav = [{ slug: '', title: 'Overview' }, ...areas];
       <nav aria-label="Administration">
         {nav.map(({ slug, title: label }) => <a href={slug ? `/${slug}/` : '/'} aria-current={slug === active ? 'page' : undefined}>{label}</a>)}
       </nav>
+      <button type="button" class="appearance-toggle" data-theme-switch hidden>Light appearance</button>
     </aside>
     <main id="main" tabindex="-1">
       <p class="demo-banner"><strong>Fictional data</strong> · Internal portal prototype</p>
@@ -30,5 +33,6 @@ const nav = [{ slug: '', title: 'Overview' }, ...areas];
       <slot />
     </main>
   </div>
+  <script is:inline src={appearanceScript} defer></script>
 </body>
 </html>

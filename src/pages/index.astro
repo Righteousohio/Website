@@ -1,7 +1,7 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import GuideCompass from '../components/GuideCompass.astro';
-import { featured, hrefFor } from '../content/sections';
+import JourneyResources from '../components/JourneyResources.astro';
 import '../styles/cinematic-home.css';
 
 const topics = [
@@ -18,7 +18,7 @@ const initial = topics[0];
       <img src="/images/fatherhood-road.webp" alt="A father and child walking hand in hand toward a city skyline at sunset" width="1536" height="1024" fetchpriority="high" />
     </picture>
     <div class="wrap film-inner">
-      <p class="eyebrow">Righteous Society</p>
+      <p class="eyebrow">The journey begins</p>
       <h1>Where fathers<br />find their <em>way.</em></h1>
       <p class="film-lede">Practical resources, mentorship, and community for fathers building stronger relationships with their children.</p>
       <div class="actions">
@@ -31,7 +31,7 @@ const initial = topics[0];
   <section class="film-mission" id="mission" aria-labelledby="mission-heading">
     <div class="wrap film-mission-inner">
       <div class="film-mission-copy" data-reveal>
-        <p class="eyebrow">Our mission</p>
+        <p class="eyebrow">Find your direction</p>
         <h2 id="mission-heading">Stronger relationships start with support.</h2>
         <p>Righteous Society helps fathers navigate fatherhood, strengthen relationships with their children, and work through personal challenges. We’re building a place to find education, mentorship, and community support.</p>
         <a class="text-link" href="/about/">About Righteous Society</a>
@@ -39,6 +39,26 @@ const initial = topics[0];
       <figure class="mission-photo" data-reveal>
         <img src="/images/fatherhood-listening.webp" alt="A father sits beside his child and listens as they point into the distance" width="1200" height="800" loading="lazy" decoding="async" />
       </figure>
+    </div>
+  </section>
+
+  <section class="journey-community">
+    <div class="wrap journey-community-inner">
+      <figure data-reveal><img src="/images/fathers-together.webp" alt="Three fathers share a conversation at a community center" width="1200" height="675" loading="lazy" decoding="async" /></figure>
+      <div data-reveal>
+        <h2>You were never meant to do this alone.</h2>
+        <p>Fatherhood brings questions that can be hard to ask. Make space for honest conversations and hear how others work through them.</p>
+        <a class="text-link" href="/roundtable/">Explore Roundtable</a>
+      </div>
+    </div>
+  </section>
+  <section class="film-programs" id="resources" aria-labelledby="resources-heading">
+    <div class="wrap">
+      <div class="film-programs-heading" data-reveal>
+        <p class="eyebrow">Explore the programs</p>
+        <h2 id="resources-heading">Find your starting point.</h2>
+      </div>
+      <JourneyResources />
     </div>
   </section>
 
@@ -68,20 +88,31 @@ const initial = topics[0];
     </div>
   </section>
 
-  <section class="film-programs" id="resources" aria-labelledby="resources-heading">
-    <div class="wrap">
-      <div class="film-programs-heading" data-reveal>
-        <p class="eyebrow">Featured resources</p>
-        <h2 id="resources-heading">Find your starting point.</h2>
-      </div>
-      <div class="film-cards">
-        {featured.map(({ slug, title, description }) => (
-          <article class="film-card" data-reveal>
-            <h3><a href={hrefFor(slug)}>{title}</a></h3>
-            <p>{description}</p>
-          </article>
-        ))}
-      </div>
+  <section class="journey-close">
+    <div class="wrap journey-next">
+      <article data-reveal>
+        <p class="eyebrow">Build your legacy</p>
+        <h2>Showing up is a practice.</h2>
+        <p>Make room for small commitments you can keep, from setting aside time together to following through on a plan.</p>
+        <details class="journey-timeline">
+          <summary>See three ways to start</summary>
+          <ol><li><a href="/fatherhood-files/">Read about a challenge you’re facing</a></li><li><a href="/playbook/">Choose a tool you can try this week</a></li><li><a href="/roundtable/">Find a conversation to join</a></li></ol>
+        </details>
+        <a class="text-link" href="/playbook/">Open the Playbook</a>
+      </article>
+      <article data-reveal>
+        <h2>Your story isn’t over.</h2>
+        <p>When the next step feels unclear, start with a resource or a conversation.</p>
+        <a class="text-link" href="/way-forward/">Find a next step</a>
+      </article>
+    </div>
+  </section>
+  <section class="journey-support">
+    <div class="wrap" data-reveal>
+      <p class="eyebrow">Support the mission</p>
+      <h2>Help more fathers find their way.</h2>
+      <p>We’re building a place for fathers to find mentorship, education, and community support.</p>
+      <div class="actions"><a class="button cinema-button" href="/get-involved/">Get involved</a><a class="text-link" href="/support/">Support Us</a></div>
     </div>
   </section>
   <script is:inline src="/cinematic-home.js" defer></script>
