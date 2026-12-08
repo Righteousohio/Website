@@ -1,0 +1,9 @@
+.membership-actions,.membership-status { margin-top: 1.25rem; }
+.membership-benefits { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rs-blue); }
+.membership-benefits li { padding-block: 1rem; border-bottom: 1px solid var(--rs-blue); }
+.membership-benefits p { margin-top: .45rem; }
+.membership-steps { padding-inline-start: 1.5rem; margin: 0 0 1.25rem; }
+.membership-steps li + li { margin-top: .65rem; }
+.membership-strip { background: var(--rs-ivory); color: var(--rs-navy); border-top: 3px solid var(--rs-gold); }
+.membership-strip .eyebrow { color: var(--rs-navy); margin-bottom: .75rem; }
+.membership-strip :focus-visible { outline-color: var(--rs-navy); }

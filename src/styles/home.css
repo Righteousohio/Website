@@ -97,3 +97,9 @@
   .journey-pathways a:hover, .journey-program-list a:hover { background: color-mix(in srgb,var(--rs-blue) 15%,transparent); }
   @keyframes journey-arrive { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 }
+
+@media (max-width: 41.99rem) {
+  .journey-hero { min-height: min(39rem, calc(100svh - 5rem)); }
+  .journey-hero-inner { padding-block: clamp(2.75rem, 15svh, 9rem) 2rem; }
+  .journey-intro { margin-block: .95rem 1.2rem; }
+}

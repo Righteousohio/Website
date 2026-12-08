@@ -1,4 +1,5 @@
 ---
+import { memberSignIn } from '../content/membership';
 import BrandMark from './BrandMark.astro';
 import { sections, hrefFor } from '../content/sections';
 ---
@@ -8,7 +9,7 @@ import { sections, hrefFor } from '../content/sections';
       <a class="wordmark footer-lockup" href="/" aria-label="Righteous Society home. Where fathers find their way."><BrandMark variant="primary" /></a>
     </div>
     <nav aria-label="Footer navigation">
-      <ul>{sections.map(({ slug, title }) => <li><a href={hrefFor(slug)}>{title}</a></li>)}</ul>
+      <ul><li><a href="/join/">Join the Society</a></li><li><a href={memberSignIn}>Member sign-in</a></li>{sections.map(({ slug, title }) => <li><a href={hrefFor(slug)}>{title}</a></li>)}</ul>
     </nav>
   </div>
 </footer>

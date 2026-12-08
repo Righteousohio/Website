@@ -121,3 +121,11 @@ a:hover { text-decoration-thickness: .15em; }
   .primary .desktop-link { display: inline-flex; align-items: center; min-height: 44px; }
   .menu .mobile-link { display: none; }
 }
+
+.header-signin { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
+.primary .button { white-space: nowrap; }
+@media (max-width: 38rem) {
+  .header-lockup { display: none; }
+  .header-monogram { display: block; }
+  .primary { gap: .5rem; }
+}

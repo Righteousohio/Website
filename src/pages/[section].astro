@@ -1,4 +1,5 @@
 ---
+import MembershipPrompt from '../components/MembershipPrompt.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import BrandMark from '../components/BrandMark.astro';
 import { sections, hrefFor } from '../content/sections';
@@ -15,6 +16,7 @@ export function getStaticPaths() {
 const { section } = Astro.props;
 const guide = pageGuides[section.slug];
 const next = sections.find(({ slug }) => slug === guide.next)!;
+const showMembership = !['support', 'contact', 'get-involved'].includes(section.slug);
 const light = ['fatherhood-files', 'playbook', 'way-forward', 'contact'].includes(section.slug);
 ---
 <SiteLayout title={section.title} description={section.description}>
@@ -44,4 +46,5 @@ const light = ['fatherhood-files', 'playbook', 'way-forward', 'contact'].include
       <div><p>{next.description}</p><a class="button" href={hrefFor(next.slug)}>Explore {next.title}</a> <a class="editorial-home" href="/#resources">All resources</a></div>
     </div>
   </section>
+  {showMembership && <MembershipPrompt />}
 </SiteLayout>

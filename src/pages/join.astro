@@ -1,0 +1,54 @@
+---
+import BrandMark from '../components/BrandMark.astro';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { communityBenefits, memberSignIn } from '../content/membership';
+import '../styles/interior.css';
+import '../styles/membership.css';
+---
+<SiteLayout title="Join the Society" description="Learn how to become part of the Righteous Society community for fathers.">
+  <section class="editorial-hero">
+    <div class="wrap editorial-split">
+      <div>
+        <p class="eyebrow">A community for fathers</p>
+        <h1>Join the Society.</h1>
+        <p class="editorial-lede">Find other fathers who understand the work of showing up. Share what you’re learning and find support for what comes next.</p>
+        <div class="actions membership-actions">
+          <a class="button" href="#membership-steps">How joining works</a>
+          <a class="button button-outline" href={memberSignIn}>Member sign-in</a>
+        </div>
+      </div>
+      <BrandMark variant="monogram" class="editorial-mark" />
+    </div>
+  </section>
+  <section class="editorial-body" aria-labelledby="benefits-heading">
+    <div class="wrap editorial-split">
+      <h2 id="benefits-heading">What you’ll find here</h2>
+      <ul class="membership-benefits">
+        {communityBenefits.map(([title, text]) => <li><h3>{title}</h3><p>{text}</p></li>)}
+      </ul>
+    </div>
+  </section>
+  <section class="editorial-next" id="membership-steps" aria-labelledby="steps-heading">
+    <div class="wrap editorial-split">
+      <div>
+        <p class="eyebrow">Enrollment</p>
+        <h2 id="steps-heading">How joining works</h2>
+        <p class="membership-status">Public enrollment is closed. Current development access is by invitation.</p>
+      </div>
+      <div>
+        <ol class="membership-steps">
+          <li><strong>Receive an invitation.</strong> When enrollment opens, this page will explain how to join.</li>
+          <li><strong>Activate your account.</strong> With an invitation, follow the instructions to sign in securely.</li>
+          <li><strong>Find a place to start.</strong> Browse programs and practical resources in the member portal.</li>
+        </ol>
+        <a class="button" href="/#resources">Browse resources</a>
+      </div>
+    </div>
+  </section>
+  <section class="editorial-body" aria-labelledby="support-membership">
+    <div class="wrap editorial-split">
+      <h2 id="support-membership">Want to support the work?</h2>
+      <div class="editorial-reading"><p>Community membership is separate from donating, volunteering, or partnering with Righteous Society. You can learn about those opportunities on the support page.</p><a class="editorial-home" href="/support/">Support Righteous Society</a></div>
+    </div>
+  </section>
+</SiteLayout>

@@ -1,4 +1,5 @@
 ---
+import MembershipPrompt from '../components/MembershipPrompt.astro';
 import BrandMark from '../components/BrandMark.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { sections, hrefFor } from '../content/sections';
@@ -24,15 +25,15 @@ const guideTopics = [
       <div class="wrap journey-hero-inner">
         <p class="eyebrow">Righteous Society</p>
         <h1 id="journey-title">Where fathers<br class="journey-break" /> find their <em>way.</em></h1>
-        <p class="journey-intro">Practical resources, mentorship, and community for fathers building stronger relationships with their children.</p>
+        <p class="journey-intro">Join a community of fathers building stronger relationships with their children through practical resources, mentorship, and support.</p>
         <div class="actions">
-          <a class="button" href="/the-guide/">Explore THE GUIDE</a>
-          <a class="button button-outline" href="#resources">Browse resources</a>
+          <a class="button" href="/join/">Join the Society</a>
+          <a class="button button-outline" href="#our-mission">Explore our mission</a>
         </div>
       </div>
     </section>
 
-    <section class="journey-light journey-mission" aria-labelledby="mission">
+    <section id="our-mission" class="journey-light journey-mission" aria-labelledby="mission">
       <div class="wrap journey-mission-inner">
         <div>
           <p class="eyebrow">Our mission</p>
@@ -81,6 +82,8 @@ const guideTopics = [
         </ul>
       </div>
     </section>
+
+    <MembershipPrompt />
 
     <section class="journey-support" aria-labelledby="support-heading">
       <div class="wrap journey-support-inner">

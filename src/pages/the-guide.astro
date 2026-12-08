@@ -1,6 +1,7 @@
 ---
 import BrandMark from '../components/BrandMark.astro';
 import '../styles/interior.css';
+import MembershipPrompt from '../components/MembershipPrompt.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 const topics = [
   { id: 'parenting', title: 'Parenting and co-parenting', prompt: 'How can I make handoffs calmer for my child?', next: 'Start with a predictable handoff routine and a short list of practical details to share with your co-parent.', href: '/playbook/', label: 'Explore the Playbook' },
@@ -28,6 +29,7 @@ const topics = [
       ))}
     </div>
   </div></section>
+  <MembershipPrompt />
 </SiteLayout>
 
 <script is:inline src="/guide-topics.js" defer></script>

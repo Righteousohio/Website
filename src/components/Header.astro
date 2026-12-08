@@ -1,9 +1,10 @@
 ---
+import { memberSignIn } from '../content/membership';
 import BrandMark from './BrandMark.astro';
 import { sections, hrefFor } from '../content/sections';
 const current = Astro.url.pathname;
-const main = sections.filter(({ slug }) => ['about', 'fatherhood-files', 'get-involved'].includes(slug));
-const extra = sections.filter((section) => !main.some(({ slug }) => slug === section.slug) && section.slug !== 'the-guide');
+const main = sections.filter(({ slug }) => ['about', 'fatherhood-files'].includes(slug));
+const extra = sections.filter((section) => !main.some(({ slug }) => slug === section.slug));
 ---
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
@@ -21,7 +22,8 @@ const extra = sections.filter((section) => !main.some(({ slug }) => slug === sec
           <li><a href="/members/" aria-current={current === '/members/' ? 'page' : undefined}>Member dashboard preview</a></li>
         </ul>
       </details>
-      <a class="button button-small" href="/the-guide/" aria-current={current === '/the-guide/' ? 'page' : undefined}>THE GUIDE</a>
+      <a class="header-signin" href={memberSignIn} aria-label="Member sign-in">Sign in</a>
+      <a class="button button-small" href="/join/" aria-current={current === '/join/' ? 'page' : undefined}>Join Now</a>
     </nav>
   </div>
 </header>
