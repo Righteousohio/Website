@@ -23,7 +23,7 @@ export function anthropicAdapter(model, request) {
   return { id:model, async select(prompt) {
     const response=await request({
       model,max_tokens:160,system:instruction,messages:[{role:'user',content:limited(prompt)}],
-      tools:[{name:'source_ids',description:'Select reviewed public source IDs',input_schema:schema}],
+      tools:[{name:'source_ids',description:'Select reviewed public source IDs',strict:true,input_schema:schema}],
       tool_choice:{type:'tool',name:'source_ids'},
     });
     return response.content?.find(item=>item.type==='tool_use'&&item.name==='source_ids')?.input;

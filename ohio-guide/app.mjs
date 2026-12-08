@@ -69,7 +69,7 @@ async function admin() {
   const data = cloud ? await call('/api/admin') : { ...rehearsal, enabled:approvals(), usage:[] };
   const settings=data.settings??defaults;
   const modelOptions=selected=>[['mock',{label:'Offline simulator'}],...Object.entries(candidates)].map(([id,item])=>
-    `<option value="${id}" ${id===selected?'selected':''}>${escape(item.label)}</option>`).join('');
+    `<option value="${escape(id)}" ${id===selected?'selected':''}>${escape(item.label)}</option>`).join('');
   const models=`<p>Candidate routing is recorded for evaluation. This build only executes the offline adapter.</p>
    <form data-form="model-settings"><label>Routine model<select name="routine">${modelOptions(settings.routine)}</select></label>
    <label>Document model<select name="complex">${modelOptions(settings.complex)}</select></label>
