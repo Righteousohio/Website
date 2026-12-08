@@ -12,3 +12,7 @@ Phase 1 uses six prewritten examples and native HTML disclosure controls. It doe
 Prefer curated materials and link to official local resources for custody and family court questions. Set boundaries for legal and medical advice, and provide reviewed escalation content for urgent safety situations. Test for fabricated referrals, geographic errors, unsafe advice, and inappropriate collection of personal details before enabling open questions.
 
 Keep provider credentials in Cloudflare runtime secrets, separate for preview and production. Never embed them in the bundle or commit them. Avoid logging prompts, transcripts, credentials, or sensitive family information by default. Confirm privacy notice, retention rules, provider terms, and spend controls before enabling the service.
+
+## Ohio specialization
+
+The [Ohio implementation roadmap](the-guide-ohio-roadmap.md) records the current audit and planned Ohio source retrieval, server-side safety, Court Paperwork Assistant, privacy, spending, and acceptance requirements.
