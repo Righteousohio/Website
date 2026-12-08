@@ -1,0 +1,17 @@
+# Protected admin CRM rehearsal
+
+The owner-only Sites preview runs the fictional simulator in the browser. Its state is local to that browser and is separate from the Cloudflare staff API. Use only fictional names, example.test email addresses, and reserved +1 202-555-0100–0199 numbers. No provider adapters, registration, payment processing, or live outbound messaging are included.
+
+## Review and tests
+
+From the repository root run `node admin-crm/build.mjs` and `node admin-crm/regression.mjs`. The regression suite uses Miniflare, a dedicated test D1 database and locally signed Access assertions. It checks wrong audience, missing or stale MFA, inactive staff, origin, role restrictions, concurrent mutation conflicts, audit scope, bulk and segmented delivery, opt-outs, reminders, cancellations, and consent-aware welcome processing. The browser preview has a manual **Process due messages** control. The Cloudflare configuration adds a five-minute simulated dispatcher.
+
+The fictional CRM supports searching and editing contacts, channel consent history, reserved contact details, individual or group/plan/all delivery, SMS replies and STOP suppression, templates, custom groups, scheduled announcements and event reminders, and one-time welcome messages after opt-in. The rehearsal persists successful mutations and audit metadata together in a capped, revisioned D1 record. This storage is deliberately scoped to fictional development. Normalize the directory, consent ledger, outbox, history and audit into dedicated tables and define retention before any real-data pilot. Review which staff can read contact fields, message contents and audit metadata before provisioning real users.
+
+## Remaining Cloudflare setup
+
+1. Use a dedicated Worker and a dedicated D1 database for the rehearsal. Apply `admin-crm/0001_crm.sql`, replace the placeholder database UUID in the isolated deployment config with the new database UUID, and bind it as `CRM_DB`. Never use the existing member or Auth0 development D1 database.
+2. Create an Access self-hosted application for all paths at `admin-crm-dev.righteoussociety.org`. Enforce staff MFA and restrict the policy to approved reviewers. Disable alternate Worker and version URLs. Configure `ACCESS_TEAM_DOMAIN` and the new app's `ACCESS_AUDIENCE`. The Worker fails closed unless the signed Access assertion supplies `amr` containing `mfa` plus a recent `auth_time` (15 minutes). Confirm the actual Cloudflare/identity-provider integration supplies these claims. If it does not, wire a separately verified staff OIDC MFA assertion into the admin flow before activation. Never substitute a browser header or role flag as MFA proof.
+3. Map authorized reviewers' verified Access subject IDs to active fictional staff records and server-owned roles. Use a dedicated staff identity app or policy when needed to meet the signed MFA evidence requirement. Leave the working member Auth0 tenant app, callback URLs, sessions, and bindings in place.
+4. Run a Wrangler dry run using the new bindings, set `SIMULATED_CRM_ENABLED=true` only after checking the Access policy and alternate URL settings, and run live acceptance with staff and auditor accounts. Check direct asset denial, credential expiry, role scope, revoked staff, dispatcher cancellation, and opt-out between scheduling and execution.
+5. Get separate approval before using real member information, enabling registration, or connecting Twilio or Resend. The live-provider checklist and rollout gates are in the [CRM roadmap](member-crm-roadmap.md).

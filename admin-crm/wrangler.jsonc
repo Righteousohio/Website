@@ -1,0 +1,11 @@
+{
+  "name": "righteous-society-admin-crm-dev",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": true },
+  "d1_databases": [{ "binding": "CRM_DB", "database_name": "righteous-society-admin-crm-dev", "database_id": "00000000-0000-0000-0000-000000000000" }],
+  "triggers": { "crons": ["*/5 * * * *"] }
+}
