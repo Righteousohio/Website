@@ -1,9 +1,11 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { answer, counties, sources, topics } from './catalog.mjs';
+import { fixtureReports } from './fixture-reports.mjs';
 import { fixtures, fixtureFindings } from './fixtures.mjs';
 
 import { blockedSources, refreshDue, retrieve, seedTargets, suggestedExcerpts } from './retrieval.mjs';
 import { registry, sourceAction } from './retrieval-admin.mjs';
+import { formList, resourcePage, reviewBatch, operationsSummary, impactStatements } from './operations.mjs';
 import { answerFromEvidence, candidates, settingsFor, simulatedReplyMicros } from './providers.mjs';
 
 const origin = 'https://guide-dev.righteoussociety.org';
@@ -54,6 +56,15 @@ async function published(db) {
 async function staffRoutes(request, url, env, person, input, now) {
   const db = env.GUIDE_DB;
   if (person.role === 'member') return json({ error: 'Staff access required.' },403);
+  if (request.method==='GET' && url.pathname==='/api/admin/resources') {
+    const page=await resourcePage(db,url);
+    return page?json(page):json({error:'Invalid queue filter.'},400);
+  }
+  if (request.method==='GET' && url.pathname==='/api/admin/operations') return json(await operationsSummary(db,now));
+  if (request.method==='POST' && url.pathname==='/api/admin/resources') {
+    return input&&await reviewBatch(db,person,input,now)?json({ok:true}):json({error:'Batch not authorized or selected rows require review.'},409);
+  }
+
   if (request.method === 'GET' && url.pathname === '/api/admin') {
     const [versions, publications, usage] = await db.batch([
       db.prepare('SELECT id,source_id,enabled,author,created FROM guide_versions ORDER BY id DESC LIMIT 100'),
@@ -123,7 +134,7 @@ async function upload(request, env, person, now) {
   }
   const blocked=await blockedSources(db,now);
   const enabled=(await published(db)).filter(source=>!blocked.has(source));
-  return json({ id, ...fixtureFindings, review:answer({topic:'paperwork'},enabled,now*1000) },201);
+  return json({ id, ...fixtureFindings, processing:fixtureReports[file], review:answer({topic:'paperwork'},enabled,now*1000) },201);
 }
 
 export default {
@@ -137,6 +148,7 @@ export default {
     if (method !== 'GET' && request.headers.get('Origin') !== origin) return json({ error:'Same-origin request required.' },403);
     const isAdmin = url.pathname.startsWith('/api/admin');
     if (url.pathname.startsWith('/api/') && !isAdmin && person.role !== 'member') return json({ error:'Member-only resource.' },403);
+    if (url.pathname==='/api/forms' && method==='GET') return json(await formList(env.GUIDE_DB,now));
     if (url.pathname === '/api/fixture' && method === 'POST') return upload(request,env,person,now);
     const fixtureId = url.pathname.match(/^\/api\/fixture\/([a-f0-9-]{36})$/)?.[1];
     if (fixtureId && method === 'DELETE') {
@@ -190,7 +202,9 @@ export default {
       const { result,observation }=await answerFromEvidence(input,evidence,settings);
       if(observation) await db.prepare('INSERT INTO guide_model_events VALUES (?,?,?,?,?,?)')
         .bind(event,observation.requested,observation.adapter,observation.elapsed,observation.outcome,now).run();
-      return json(result?{...result,legalDisclaimer:fallback.legalDisclaimer??result.legalDisclaimer}:fallback);
+      const response=result?{...result,legalDisclaimer:fallback.legalDisclaimer??result.legalDisclaimer}:fallback;
+      if(response.status==='educational') await db.batch(await impactStatements(db,event,input,response,now,person.key,env.GUIDE_IMPACT_KEY_HEX));
+      return json(response);
     }
     if (url.pathname === '/api/role' && method === 'GET') return json({ role:person.role, topics });
     if (method !== 'GET' || url.pathname.startsWith('/api/')) return json({error:'Unavailable'},404);
@@ -208,6 +222,8 @@ export default {
       await env.GUIDE_DB.batch([
         env.GUIDE_DB.prepare('DELETE FROM guide_fixtures WHERE expires<=?').bind(now),
         env.GUIDE_DB.prepare('DELETE FROM guide_model_events WHERE created<?').bind(now-90*86400),
+        env.GUIDE_DB.prepare("DELETE FROM guide_impact WHERE month < strftime('%Y-%m',?,'unixepoch','-13 months')").bind(now),
+        env.GUIDE_DB.prepare("DELETE FROM guide_impact_contributors WHERE month < strftime('%Y-%m',?,'unixepoch','-13 months')").bind(now),
       ]);
       if(env.GUIDE_SOURCE_FETCH==='true') {
         await seedTargets(env.GUIDE_DB);

@@ -66,7 +66,7 @@ const mf=new Miniflare(convertV4MiniflareOptions({
 }));
 try {
   const db=await mf.getD1Database('GUIDE_DB');
-  for(const file of ['schema.sql','retrieval-schema.sql']){
+  for(const file of ['schema.sql','retrieval-schema.sql','operations-schema.sql']){
     for(const sql of readFileSync('ohio-guide/'+file,'utf8').split(/;(?=\s*(?:CREATE|$))/).filter(x=>x.trim())) await db.prepare(sql).run();
   }
   for(const [id,role] of [['editor','editor'],['reviewer','reviewer'],['member','member']]){

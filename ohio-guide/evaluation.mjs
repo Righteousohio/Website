@@ -51,6 +51,6 @@ export function planningCosts() {
   }));
 }
 
-if (import.meta.url === new URL(process.argv[1],'file:').href) {
+if (typeof process !== 'undefined' && process.argv[1] && import.meta.url === new URL(process.argv[1],'file:').href) {
   console.log(JSON.stringify({ offline:await evaluateAdapter(mockAdapter), candidates:planningCosts() },null,2));
 }

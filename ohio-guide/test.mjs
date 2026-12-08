@@ -42,12 +42,12 @@ const sign = (sub, mfa=true, audience='guide') => new SignJWT(mfa?{amr:['mfa'],a
 const bundle=await build({entryPoints:['ohio-guide/worker.mjs'],bundle:true,write:false,format:'esm'});
 const mf=new Miniflare(convertV4MiniflareOptions({
   modules:true,compatibilityDate:'2026-12-01',script:bundle.outputFiles[0].text,
-  d1Databases:['GUIDE_DB'],bindings:{GUIDE_DEMO_ENABLED:'true',ACCESS_TEAM_DOMAIN:team,ACCESS_AUDIENCE:'guide',GUIDE_FIXTURE_KEY_HEX:'ab'.repeat(32)},
+  d1Databases:['GUIDE_DB'],bindings:{GUIDE_DEMO_ENABLED:'true',ACCESS_TEAM_DOMAIN:team,ACCESS_AUDIENCE:'guide',GUIDE_FIXTURE_KEY_HEX:'ab'.repeat(32),GUIDE_IMPACT_KEY_HEX:'cd'.repeat(32)},
   outboundService:req=>{assert.equal(req.url,'https://'+team+'/cdn-cgi/access/certs');return Response.json({keys:[jwk]});},
 }));
 try {
   const db=await mf.getD1Database('GUIDE_DB');
-  for (const file of ['schema.sql','retrieval-schema.sql']) {
+  for (const file of ['schema.sql','retrieval-schema.sql','operations-schema.sql']) {
     const statements=readFileSync('ohio-guide/'+file,'utf8').split(/;(?=\s*(?:CREATE|$))/).map(x=>x.trim()).filter(Boolean);
     for(const statement of statements) await db.prepare(statement).run();
   }
@@ -95,6 +95,30 @@ try {
   assert.equal((await req('/api/fixture/'+id,b,'DELETE')).status,404);
   assert.equal((await req('/api/fixture/'+id,a,'DELETE')).status,200);
   assert.equal((await db.prepare('SELECT count(*) AS n FROM guide_fixtures').first()).n,0);
+  const listing=await (await req('/api/forms',a)).json();
+  assert.equal(listing.forms.length,9);
+  assert.ok(listing.forms.every(form=>form.current&&form.scope==='Statewide'&&form.sections.length));
+  assert.equal((await req('/api/admin/resources',a)).status,403);
+  const queue=await (await req('/api/admin/resources?status=verified',reviewer)).json();
+  assert.equal(queue.rows.length,25);
+  const ids=queue.rows.slice(0,2).map(row=>row.id);
+  const next=await (await req('/api/admin/resources?status=verified&after='+queue.next,reviewer)).json();
+  assert.ok(next.rows.every(row=>!queue.rows.some(first=>first.id===row.id)));
+  assert.equal((await req('/api/admin/resources',editor,'POST',{ids,decision:'approved'})).status,409);
+  assert.equal((await req('/api/admin/resources',reviewer,'POST',{ids:[ids[0],'audit-0000000000000000'],decision:'approved'})).status,409);
+  assert.equal((await req('/api/admin/resources',reviewer,'POST',{ids,decision:'approved'})).status,200);
+  const ops=await (await req('/api/admin/operations',reviewer)).json();
+  assert.equal(ops.coverage.length,88);
+  assert.equal(ops.states.find(row=>row.status==='approved').total,2);
+  assert.equal(ops.impact.length,0);
+  assert.ok(ops.safety.every(row=>row.passed));
+  await db.prepare("INSERT INTO guide_impact VALUES ('2026-11','county','Franklin',50),('2026-11','county','Adams',50)").run();
+  for(let n=0;n<10;n++) await db.prepare("INSERT INTO guide_impact_contributors VALUES ('2026-11','county','Franklin',?)").bind('fiction-'+n).run();
+  await db.prepare("INSERT INTO guide_impact_contributors VALUES ('2026-11','county','Adams','only-one')").run();
+  const report=await (await req('/api/admin/operations',reviewer)).json();
+  assert.deepEqual(report.impact,[{month:'2026-11',metric:'county',bucket:'Franklin',total:50}]);
+  assert.equal((await req('/api/admin/operations',a)).status,403);
+  console.log('PASS: statewide form catalog, atomic review batches, paginated queue, safety dashboard and distinct contributor suppression');
   const runs=await Promise.all(Array.from({length:21},()=>req('/api/answer',a,'POST',{...sample,topic:'parenting'})));
   assert.equal(runs.filter(r=>r.status===200).length,19);
   assert.equal(runs.filter(r=>r.status===429).length,2);

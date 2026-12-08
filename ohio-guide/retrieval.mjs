@@ -1,11 +1,17 @@
 import { counties, screen, sources } from './catalog.mjs';
 
+import { formCards } from './form-catalog.mjs';
+import { resourceAudit } from './resource-audit.mjs';
 import { countyCandidates } from './county-candidates.mjs';
 
 const day = 86400;
 const maxBytes = 1_000_000;
 const maxText = 80_000;
-const builtins = Object.entries(sources).filter(([id]) => !['crisis','emergency'].includes(id));
+const builtins = [
+  ...Object.entries(sources).filter(([id]) => !['crisis','emergency','affidavit'].includes(id)),
+  ...formCards.map(item=>[item.code==='Affidavit3'?'affidavit':'official-'+item.code,item]),
+];
+const auditUrls = new Map(resourceAudit.filter(row=>row.state==='verified').map(row=>[row.county+'|'+row.url,row]));
 const hosts = new Set([
   'codes.ohio.gov', 'www.supremecourt.ohio.gov', 'www.ohiolegalhelp.org', 'jfs.ohio.gov',
   'childrenandyouth.ohio.gov', 'www.ohiobar.org', 'fatherhood.ohio.gov', 'drj.fccourts.org',
@@ -16,8 +22,9 @@ export function validTarget(raw, county) {
       (county && !counties.includes(county))) return null;
   try {
     const url = new URL(raw);
-    const exactCounty=countyCandidates.some(candidate=>candidate.county===county&&candidate.url===raw);
-    if (url.protocol !== 'https:' || (!hosts.has(url.hostname)&&!exactCounty) || url.username || url.password ||
+    const exactAudit=auditUrls.has(county+'|'+raw);
+    const exactCounty=Boolean(county&&exactAudit)||countyCandidates.some(candidate=>candidate.county===county&&candidate.url===raw);
+    if (url.protocol !== 'https:' || (!hosts.has(url.hostname)&&!exactCounty&&!exactAudit) || url.username || url.password ||
         url.port || url.search || url.hash || url.href !== raw || /%/.test(url.pathname)) return null;
     if ((url.hostname === 'drj.fccourts.org' && county !== 'Franklin') ||
         (county && !exactCounty && url.hostname !== 'drj.fccourts.org' && url.hostname !== 'www.supremecourt.ohio.gov')) return null;
@@ -36,15 +43,15 @@ export async function seedTargets(db) {
   `).bind(id,item.url,item.county??'',item.sha256?'pdf':'html')));
 }
 
-async function collect(response) {
+async function collect(response,limit) {
   if (!response.body) throw new Error('empty');
   const reader = response.body.getReader();
-  const bytes = new Uint8Array(maxBytes);
+  const bytes = new Uint8Array(limit);
   let size = 0;
   for (;;) {
     const {done,value}=await reader.read();
     if (done) return bytes.subarray(0,size);
-    if (size+value.length>maxBytes) { await reader.cancel(); throw new Error('oversize'); }
+    if (size+value.length>limit) { await reader.cancel(); throw new Error('oversize'); }
     bytes.set(value,size);
     size+=value.length;
   }
@@ -79,7 +86,7 @@ export async function inspectTarget(target, previous, now, fetcher = fetch) {
       await response.body?.cancel();
       return {status:'type-mismatch'};
     }
-    const bytes = await collect(response);
+    const bytes = await collect(response,target.kind==='pdf'?2*maxBytes:maxBytes);
     if (!bytes.length) return {status:'empty'};
     if (target.kind==='pdf' && new TextDecoder().decode(bytes.subarray(0,5))!=='%PDF-') return {status:'type-mismatch'};
     const text = target.kind==='html'?await htmlText(bytes):'';
