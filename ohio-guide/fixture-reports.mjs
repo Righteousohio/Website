@@ -8,6 +8,8 @@ export const fixtureReports = {
       "Signature"
     ],
     "sensitive_categories": [],
+    "redaction_confidence": "fixture-only",
+    "isolation": "network-and-resource-limits",
     "version_verified_from_upload": false,
     "retained_files": 0
   },
@@ -20,6 +22,8 @@ export const fixtureReports = {
       "Signature"
     ],
     "sensitive_categories": [],
+    "redaction_confidence": "fixture-only",
+    "isolation": "network-and-resource-limits",
     "version_verified_from_upload": false,
     "retained_files": 0
   }

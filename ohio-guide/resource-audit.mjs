@@ -234,3 +234,41 @@ export const resourceAudit = [
   {"county":"","url":"https://www.ohiolegalhelp.org/topic/food-SNAP","label":"family-assistance","category":"family-assistance","discovery":"statewide-intake","state":"verified","http":200,"title":"SNAP and food assistance | Ohio Legal Help","reason":"Known publisher and topic title matched; resource eligibility and authority still require approval","id":"audit-8f8a30877f4a9373"},
   {"county":"","url":"https://miamivalleycap.org/","label":"family-assistance","category":"family-assistance","discovery":"statewide-intake","state":"discovered","http":200,"title":"- Miami Valley Community Action Partnership","reason":"Endpoint or editorial verification still required","id":"audit-92306a0b0620edac"},
 ];
+
+// Reviewed public pages; a verified link still needs staff source approval and content review.
+const followUp = [
+  ['Allen','court','Allen County Domestic Relations','https://allencountyohio.com/court-system/domestic-relations/'],
+  ['Cuyahoga','court','Cuyahoga County Domestic Relations Court','https://domestic.cuyahogacounty.gov/'],
+  ['Fairfield','court','Fairfield County Domestic Relations Court','https://www.fairfieldcountyohio.gov/dr/'],
+  ['Hamilton','court','Hamilton County Court of Domestic Relations','https://www.hamiltoncountyohio.gov/government/courts/court_of_domestic_relations/'],
+  ['Summit','court','Summit County Domestic Relations Court','https://drcourt.org/wp/'],
+  ['Fairfield','court','Fairfield County Domestic Relations local rules','https://www.fairfieldcountyohio.gov/dr/FC-Local-Rules-of-Court-DR.html'],
+  ['Hamilton','court','Hamilton County Clerk of Courts e-filing','https://www.courtclerk.org/forms-filings/e-filing/'],
+  ['Franklin','court','Franklin County Domestic Relations and Juvenile e-filing','https://drj.fccourts.org/Court-Services/E-Filing'],
+  ['','legal-aid','Ohio Legal Help · Find local legal aid','https://www.ohiolegalhelp.org/find-your-legal-aid'],
+  ['','fatherhood','Action for Children · FatherUp and parenting workshops in central Ohio','https://www.actionforchildren.org/parents-guardians/family-parent-support-programs/positive-parenting-workshops/'],
+  ['','housing','Talbert House · Housing services','https://www.talberthouse.org/services/housing/'],
+  ['','housing','Miami Valley Community Action Partnership · Housing services','https://miamivalleycap.org/housing-services/'],
+  ['Ashland','court','Ashland County Probate and Juvenile Court','https://acjuvenileprobate.org/'],
+  ['Belmont','court','Belmont County Probate and Juvenile Courts','https://www.belmontcountyohiocourts.com/'],
+  ['Champaign','court','Champaign County Family Court','https://ccfamct.us/'],
+  ['Harrison','court','Harrison County Juvenile Court','https://www.harrisoncountyohio.gov/juvenile-court'],
+  ['Meigs','court','Meigs County Clerk of Courts','https://meigscountyclerkofcourts.com/'],
+  ['Shelby','court','Shelby County Domestic Relations Division','https://www.co.shelby.oh.us/235/Domestic-Division'],
+  ['Union','court','Union County Domestic Relations','https://www.unioncountyohio.gov/domestic-relations'],
+  ['Williams','court','Williams County Juvenile and Probate Divisions','https://www.williamscountyoh.gov/475/Juvenile-Probate-Divisions'],
+  ['Marion','court','Marion County Family Court','https://www.co.marion.oh.us/elected_offices/common_pleas_court_family_division/index.php'],
+  ['Monroe','court','Monroe County Domestic Relations Division','https://www.monroecountyohio.net/government/common_pleas_court/domestic_relations.php'],
+  ['Ross','court','Ross County Probate and Juvenile Court','https://www.rossprobatejuvenile.com/'],
+  ['Holmes','court','Holmes County Court of Common Pleas','https://www.co.holmes.oh.us/common-pleas-court-overview'],
+  ['Tuscarawas','court','Tuscarawas County Juvenile Court','https://www.co.tuscarawas.oh.us/government/court_of_common_pleas_juvenile_division/index.php'],
+].map(([county,category,label,url],index)=>({
+  county,category,label,url,state:'verified',http:200,checked:'2026-12-08',
+  id:'audit-f9'+(index+1).toString(16).padStart(14,'0'),
+  reason:'Publisher, jurisdiction or service region, and page relevance reviewed. Referral eligibility and filing rules require separate review.',
+}));
+for(const row of followUp){
+  const existing=resourceAudit.find(item=>item.county===row.county&&item.url===row.url);
+  if(existing) Object.assign(existing,{...row,id:existing.id});
+  else resourceAudit.push(row);
+}

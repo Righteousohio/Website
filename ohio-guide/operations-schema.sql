@@ -34,3 +34,7 @@ CREATE TABLE guide_impact_contributors (
   token TEXT NOT NULL,
   PRIMARY KEY(month,metric,bucket,token)
 );
+CREATE TABLE guide_fixture_deletions (
+  id TEXT PRIMARY KEY,
+  deleted INTEGER NOT NULL
+);

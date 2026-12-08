@@ -38,3 +38,18 @@ export function workersAIAdapter(model, run) {
     return decode(response.response);
   }};
 }
+
+export function googleAdapter(model, generate) {
+  return { id:model, async select(prompt) {
+    const response=await generate(model,{
+      systemInstruction:{parts:[{text:instruction}]},
+      contents:[{role:'user',parts:[{text:limited(prompt)}]}],
+      generationConfig:{maxOutputTokens:160,responseMimeType:'application/json',responseSchema:{
+        type:'OBJECT',required:['ids'],properties:{ids:{type:'ARRAY',items:{type:'INTEGER'},maxItems:3}},
+      }},
+    });
+    const candidate=response.candidates?.[0];
+    if(candidate?.finishReason!=='STOP') return null;
+    return decode(candidate.content?.parts?.filter(part=>!part.thought).map(part=>part.text??'').join(''));
+  }};
+}

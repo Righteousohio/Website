@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
+import { resourceAudit } from './resource-audit.mjs';
+import { expireFixtures, replayDeletions } from './deletion.mjs';
 import { answer, counties, sources } from './catalog.mjs';
 
 const date = Date.parse('2026-12-12T00:00:00Z');
@@ -85,15 +87,25 @@ try {
   const imageId=(await image.json()).id;
   await db.prepare('UPDATE guide_fixtures SET expires=0 WHERE id=?').bind(imageId).run();
   assert.deepEqual((await (await req('/api/fixture',a)).json()).fixtures,[]);
-  assert.equal((await req('/api/fixture/'+imageId,a,'DELETE')).status,200);
+  await expireFixtures(db,Math.floor(Date.now()/1000));
+  assert.equal((await req('/api/fixture/'+imageId,a,'DELETE')).status,404);
+  assert.ok(await db.prepare('SELECT id FROM guide_fixture_deletions WHERE id=?').bind(imageId).first());
   const uploaded=await req('/api/fixture',a,'POST',pdf,origin,'application/pdf');
   assert.equal(uploaded.status,201);
   const id=(await uploaded.json()).id;
-  const row=await db.prepare('SELECT encrypted FROM guide_fixtures WHERE id=?').bind(id).first();
+  const row=await db.prepare('SELECT * FROM guide_fixtures WHERE id=?').bind(id).first();
   assert.ok(row.encrypted && !row.encrypted.includes(pdf.toString('base64')));
   assert.deepEqual((await (await req('/api/fixture',b)).json()).fixtures,[]);
   assert.equal((await req('/api/fixture/'+id,b,'DELETE')).status,404);
   assert.equal((await req('/api/fixture/'+id,a,'DELETE')).status,200);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM guide_fixtures').first()).n,0);
+  const journal=(await db.prepare('SELECT * FROM guide_fixture_deletions').all()).results;
+  await db.prepare('INSERT INTO guide_fixtures VALUES (?,?,?,?,?)').bind(row.id,row.owner,row.kind,row.encrypted,row.expires).run();
+  assert.deepEqual((await (await req('/api/fixture',a)).json()).fixtures,[]);
+  await assert.rejects(replayDeletions(db,[{id:'invalid',deleted:1}]),/Invalid deletion journal/);
+  await db.prepare('DELETE FROM guide_fixture_deletions').run();
+  await replayDeletions(db,journal);
+  await replayDeletions(db,journal);
   assert.equal((await db.prepare('SELECT count(*) AS n FROM guide_fixtures').first()).n,0);
   const listing=await (await req('/api/forms',a)).json();
   assert.equal(listing.forms.length,9);
@@ -107,8 +119,15 @@ try {
   assert.equal((await req('/api/admin/resources',editor,'POST',{ids,decision:'approved'})).status,409);
   assert.equal((await req('/api/admin/resources',reviewer,'POST',{ids:[ids[0],'audit-0000000000000000'],decision:'approved'})).status,409);
   assert.equal((await req('/api/admin/resources',reviewer,'POST',{ids,decision:'approved'})).status,200);
+  // Replaying the snapshot on an existing database must preserve reviewer decisions.
+  await db.prepare('DELETE FROM guide_resource_queue WHERE id=?').bind(resourceAudit.at(-1).id).run();
   const ops=await (await req('/api/admin/operations',reviewer)).json();
   assert.equal(ops.coverage.length,88);
+  assert.equal(ops.coverage.filter(row=>row.county==='Allen'&&row.verified>0).length,1);
+  assert.deepEqual(ops.filingEvidence.map(row=>[row.county,row.status]),[
+    ['Franklin','evidence-reviewed'],['Hamilton','instructions-located'],['Fairfield','instructions-located'],
+  ]);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM guide_resource_queue').first()).n,resourceAudit.length);
   assert.equal(ops.states.find(row=>row.status==='approved').total,2);
   assert.equal(ops.impact.length,0);
   assert.ok(ops.safety.every(row=>row.passed));

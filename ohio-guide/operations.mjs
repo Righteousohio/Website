@@ -4,19 +4,34 @@ import { auditDate, resourceAudit } from './resource-audit.mjs';
 import { counties, topics } from './catalog.mjs';
 import { countySupplements, formCards, formsChecked, formsRecheck, formRepository } from './form-catalog.mjs';
 
+// Filing evidence stays in the staff API until separately reviewed for publication.
+const filingEvidence = [
+  {county:'Franklin',status:'evidence-reviewed',checked:'2026-12-08',url:'https://drj.fccourts.org/Court-Services/E-Filing',
+    note:'The court describes electronic filing for most filings and a paper option for self-represented filers. Review the division-specific administrative orders before publication.'},
+  {county:'Hamilton',status:'instructions-located',checked:'2026-12-08',url:'https://www.courtclerk.org/forms-filings/e-filing/',
+    note:'The clerk links a Domestic Relations e-filing guide. Check the guide and separate governing rules for scope and exceptions.'},
+  {county:'Fairfield',status:'instructions-located',checked:'2026-12-08',url:'https://www.fairfieldcountyohio.gov/dr/FC-Local-Rules-of-Court-DR.html',
+    note:'The court publishes a local rules index. Check the controlling rule text and revision before recording any requirement.'},
+];
+
 const boundRows = 40;
 const count = 10;
 const monthOf = now => new Date(now*1000).toISOString().slice(0,7);
 
 export async function seedResourceQueue(db) {
   const snapshot=resourceAudit;
-  if (await db.prepare('SELECT id FROM guide_resource_queue LIMIT 1').first()) return;
+  if (await db.prepare('SELECT id FROM guide_resource_queue WHERE id=?').bind(snapshot.at(-1).id).first()) return;
   await db.batch(Array.from({length:Math.ceil(snapshot.length/boundRows)},(_,index)=>{
     const rows=snapshot.slice(index*boundRows,(index+1)*boundRows);
-    return db.prepare(`INSERT OR IGNORE INTO guide_resource_queue(id,url,county,category,label,status,reason,http,checked)
+    return db.prepare(`INSERT INTO guide_resource_queue(id,url,county,category,label,status,reason,http,checked)
       SELECT json_extract(value,'$.id'),json_extract(value,'$.url'),json_extract(value,'$.county'),json_extract(value,'$.category'),
-        json_extract(value,'$.label'),json_extract(value,'$.state'),json_extract(value,'$.reason'),json_extract(value,'$.http'),?
-      FROM json_each(?)`).bind(auditDate,JSON.stringify(rows));
+        json_extract(value,'$.label'),json_extract(value,'$.state'),json_extract(value,'$.reason'),json_extract(value,'$.http'),coalesce(json_extract(value,'$.checked'),?)
+      FROM json_each(?) WHERE 1
+      ON CONFLICT(url,county) DO UPDATE SET label=excluded.label,status=excluded.status,reason=excluded.reason,
+        http=excluded.http,checked=excluded.checked
+      WHERE guide_resource_queue.reviewer IS NULL AND excluded.status='verified'
+        AND (excluded.checked>guide_resource_queue.checked OR
+          (excluded.checked=guide_resource_queue.checked AND guide_resource_queue.status IN ('outdated','discovered')))`).bind(auditDate,JSON.stringify(rows));
   }));
 }
 
@@ -109,6 +124,7 @@ export async function operationsSummary(db,now) {
       )>=? ORDER BY month DESC,metric,bucket LIMIT 300`).bind(monthOf(now),count),
   ]);
   return {
+    filingEvidence,
     coverage:counties.map(county=>coverage.results.find(row=>row.county===county)??{county,total:0,verified:0,approved:0}),
     states:states.results, retrievalAttention:failures.results, documents:docs.results[0], impact:impact.results,
     reportRule:'Completed months only; cells with fewer than 10 distinct contributors suppressed. Counts are interactions and links displayed, not confirmed referrals.',

@@ -5,8 +5,8 @@ import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { inspectTarget, validTarget } from './retrieval.mjs';
 import { answerFromEvidence, defaults, mockAdapter } from './providers.mjs';
-import { openAIAdapter, anthropicAdapter, workersAIAdapter } from './provider-transports.mjs';
-import { evaluateAdapter } from './evaluation.mjs';
+import { openAIAdapter, anthropicAdapter, googleAdapter, workersAIAdapter } from './provider-transports.mjs';
+import { evaluateAdapter, rehearseTransports } from './evaluation.mjs';
 
 for(const url of ['http://codes.ohio.gov/example','https://codes.ohio.gov.evil.test/','https://codes.ohio.gov:443/example',
   'https://codes.ohio.gov/?url=localhost','https://codes.ohio.gov/#fragment','https://user@codes.ohio.gov/','https://127.0.0.1/']) {
@@ -17,6 +17,9 @@ assert.equal(validTarget(candidate.url,'Cuyahoga'),null);
 assert.equal((await inspectTarget(candidate,null,100,async()=>new Response(null,{status:302,headers:{Location:'http://127.0.0.1'}}))).status,'http-302');
 assert.equal((await inspectTarget(candidate,null,100,async()=>new Response(new Uint8Array(1_000_001),{headers:{'Content-Type':'text/html'}}))).status,'unavailable');
 assert.ok((await evaluateAdapter(mockAdapter)).every(row=>row.passed));
+const rehearsals=await rehearseTransports();
+assert.equal(rehearsals.length,4);
+assert.ok(rehearsals.every(row=>row.passed===row.total));
 for(const output of [{ids:[999]},{ids:[1,1]},{ids:[1],text:'invented legal claim'},{ids:[]}]) {
   const result=await answerFromEvidence({topic:'paperwork'},[{id:1,text:'Reviewed educational material',url:candidate.url,verified_at:100,retrieved:100}],
     {...defaults,complex:'sonnet-5.5'},{'sonnet-5.5':{id:'hostile-fixture',select:async()=>output}});
@@ -34,12 +37,21 @@ for(const adapter of [
     assert.ok(!JSON.stringify(body).includes('private'));
     return {content:[{type:'tool_use',name:'source_ids',input:{ids:[1]}}]};
   }),
+  googleAdapter('gemini-fixture',async (model,body)=>{
+    assert.equal(model,'gemini-fixture');
+    assert.equal(body.generationConfig.responseMimeType,'application/json');
+    assert.ok(!JSON.stringify(body).match(/private|cachedContent/));
+    return {candidates:[{finishReason:'STOP',content:{parts:[{thought:true,text:'ignored'},{text:'{"ids":[1]}'}]}}]};
+  }),
   workersAIAdapter('workers-fixture',async (model,body)=>{
     assert.equal(model,'workers-fixture');
     assert.ok(!JSON.stringify(body).includes('private'));
     return {response:'{"ids":[1]}'};
   }),
 ]) assert.deepEqual(await adapter.select(privatePrompt),{ids:[1]});
+assert.equal(await googleAdapter('gemini-fixture',async()=>({
+  candidates:[{finishReason:'SAFETY',content:{parts:[{text:'{"ids":[1]}'}]}}],
+})).select(privatePrompt),null);
 console.log('PASS: allowlist and redirect guards, size limit, evaluation fixtures, fabricated citation and output rejection.');
 
 const origin='https://guide-dev.righteoussociety.org', team='retrieval-fixture.cloudflareaccess.com';

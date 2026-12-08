@@ -6,6 +6,7 @@ import { fixtures, fixtureFindings } from './fixtures.mjs';
 import { blockedSources, refreshDue, retrieve, seedTargets, suggestedExcerpts } from './retrieval.mjs';
 import { registry, sourceAction } from './retrieval-admin.mjs';
 import { formList, resourcePage, reviewBatch, operationsSummary, impactStatements } from './operations.mjs';
+import { deleteFixture, expireFixtures } from './deletion.mjs';
 import { answerFromEvidence, candidates, settingsFor, simulatedReplyMicros } from './providers.mjs';
 
 const origin = 'https://guide-dev.righteoussociety.org';
@@ -152,11 +153,11 @@ export default {
     if (url.pathname === '/api/fixture' && method === 'POST') return upload(request,env,person,now);
     const fixtureId = url.pathname.match(/^\/api\/fixture\/([a-f0-9-]{36})$/)?.[1];
     if (fixtureId && method === 'DELETE') {
-      const result = await env.GUIDE_DB.prepare('DELETE FROM guide_fixtures WHERE id=? AND owner=?').bind(fixtureId,person.key).run();
-      return result.meta.changes ? json({ deleted:true }) : json({ error:'Sample unavailable.' },404);
+      const deleted = await deleteFixture(env.GUIDE_DB,fixtureId,person.key,now);
+      return deleted ? json({ deleted:true }) : json({ error:'Sample unavailable.' },404);
     }
     if (url.pathname === '/api/fixture' && method === 'GET') {
-      const { results } = await env.GUIDE_DB.prepare('SELECT id,kind,expires FROM guide_fixtures WHERE owner=? AND expires>? ORDER BY expires DESC LIMIT 3').bind(person.key,now).all();
+      const { results } = await env.GUIDE_DB.prepare('SELECT id,kind,expires FROM guide_fixtures WHERE owner=? AND expires>? AND NOT EXISTS (SELECT 1 FROM guide_fixture_deletions d WHERE d.id=guide_fixtures.id) ORDER BY expires DESC LIMIT 3').bind(person.key,now).all();
       return json({ fixtures:results });
     }
 
@@ -219,8 +220,8 @@ export default {
   async scheduled(_event, env) {
     if (env.GUIDE_DEMO_ENABLED === 'true' && env.GUIDE_DB) {
       const now=Math.floor(Date.now()/1000);
+      await expireFixtures(env.GUIDE_DB,now);
       await env.GUIDE_DB.batch([
-        env.GUIDE_DB.prepare('DELETE FROM guide_fixtures WHERE expires<=?').bind(now),
         env.GUIDE_DB.prepare('DELETE FROM guide_model_events WHERE created<?').bind(now-90*86400),
         env.GUIDE_DB.prepare("DELETE FROM guide_impact WHERE month < strftime('%Y-%m',?,'unixepoch','-13 months')").bind(now),
         env.GUIDE_DB.prepare("DELETE FROM guide_impact_contributors WHERE month < strftime('%Y-%m',?,'unixepoch','-13 months')").bind(now),

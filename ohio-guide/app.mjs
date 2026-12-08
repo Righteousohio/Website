@@ -91,7 +91,7 @@ async function admin() {
   return '<div class="grid">' + panel('Source registry', `<ul>${table}</ul>`) +
     panel('Review and publish', `<p>${cloud ? 'Publishing requires a separate reviewer with verified MFA.' : 'Review mode simulates distinct editor and reviewer actions. Changes reset when this page reloads.'}</p>
     ${canDraft ? `<form data-form="draft"><label>Source<select name="source">${options(Object.entries(sources).map(([id,item])=>[id,item.title]))}</select></label><label>Draft change<select name="enabled"><option value="false">Disable source</option><option value="true">Enable source</option></select></label><button>Draft change</button></form>` : ''}
-    <ul>${versions}</ul>`) + panel('Usage and coverage', `<p>88 Ohio counties are selectable. Franklin has a verified court link. County-specific procedures require review.</p>
+    <ul>${versions}</ul>`) + panel('Usage and coverage', `<p>88 Ohio counties are selectable. Court links and county filing instructions have separate review requirements.</p>
     <p>Simulated ceiling: $${(settings.monthly_micros/1e6).toFixed(2)}/month. Member allowance: ${settings.replies} replies/month.</p>
     <ul>${(data.modelEvents??[]).map(row=>`<li>${escape(row.requested_model)} · ${escape(row.adapter)} · ${escape(row.outcome)} · ${row.count} calls · ${row.mean_ms} ms mean</li>`).join('')}</ul>
     <ul>${data.usage.map(row=>`<li>${escape(row.month)} · ${row.replies} replies · $${(row.reserved_micros/1e6).toFixed(2)} simulated</li>`).join('')}</ul>`)
@@ -112,6 +112,8 @@ async function operations() {
   const targetOptions=[['','All statuses'],...['discovered','verified','approved','rejected','outdated'].map(v=>[v,v])];
   const select=(values,selected)=>values.map(([id,label])=>`<option value="${escape(id)}" ${id===selected?'selected':''}>${escape(label)}</option>`).join('');
   return '<div class="grid">'+panel('Ohio coverage',`<ul>${dashboard}</ul><p>All 88 counties are represented in the intake review. Approval of a source does not approve its filing instructions.</p>
+    <details><summary>County filing evidence for staff review</summary><ul>${(data?.filingEvidence??[]).map(item=>
+      `<li><a href="${escape(item.url)}">${escape(item.county)}</a> · ${escape(item.status)} · ${escape(item.note)}</li>`).join('')}</ul></details>
     <details><summary>See county coverage</summary><ul>${counties.map(county=>{
       const matching=data?.coverage.find(row=>row.county===county);
       return `<li>${escape(county)} · ${matching?.total??resourceAudit.filter(row=>row.county===county).length} candidates${matching?` · ${matching.verified} verified · ${matching.approved} approved`:''}</li>`;

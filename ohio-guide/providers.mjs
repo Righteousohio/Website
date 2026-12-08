@@ -6,6 +6,8 @@ export const candidates = Object.freeze({
   'gpt-6.2-sol': { label:'OpenAI GPT-6.2 Sol', provider:'openai', rates:[2,10] },
   'haiku-5.5': { label:'Claude Haiku 5.5', provider:'anthropic', rates:[0.10,0.50] },
   'sonnet-5.5': { label:'Claude Sonnet 5.5', provider:'anthropic', rates:[2,10] },
+  'gemini-flash-lite': { label:'Google Gemini 3.1 Flash-Lite', provider:'google', rates:[0.25,1.50] },
+  'gemini-pro': { label:'Google Gemini 3.1 Pro Preview', provider:'google', rates:[2,12] },
   'workers-ai': { label:'Cloudflare Workers AI · model to be benchmarked', provider:'cloudflare' },
 });
 
