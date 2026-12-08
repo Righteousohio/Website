@@ -51,3 +51,7 @@ Use the same-origin Cloudflare Worker in `sandbox/` with an isolated local D1 da
 Guide history is retained for 90 days from the time a member chooses to save a reply. Expired records are omitted immediately and purged on authorized history or export requests and by the hourly cleanup handler. The sandbox supports viewing and deleting saved records and exporting them from their owning account. Production export, deletion, backup handling, and recent identity confirmation remain to be implemented.
 
 The pilot limits are 20 replies per premium member and a $25 platform budget per UTC calendar month. The sandbox atomically reserves a simulated $0.01 per allowed reply against both limits, independent of whether the reply is saved. Before enabling a provider, replace this simulated amount with a conservative per-request cost bound based on the selected model and token limits, preserve the atomic reservation, and reconcile actual usage without allowing concurrent requests to exceed the cap.
+
+## Staff CRM and communications
+
+The [member CRM and communications roadmap](member-crm-roadmap.md) records the current admin prototype, the protected staff prerequisites, and the simulated messaging milestones for review before implementation.
