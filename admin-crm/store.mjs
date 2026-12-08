@@ -27,7 +27,7 @@ export async function current(db) {
   return { revision: marker.revision, state, snapshot: JSON.stringify(state) };
 }
 
-export async function save(db, row, state, staffCheck) {
+export async function save(db, row, state, staffCheck, request) {
   if (JSON.stringify(state).length > maxState) throw new Error('Fictional storage limit reached.');
   const gate = 'EXISTS (SELECT 1 FROM crm_revision WHERE id = 1 AND revision = ?)' + (staffCheck
     ? ' AND EXISTS (SELECT 1 FROM staff WHERE id = ? AND identity_subject = ? AND role = ? AND active = 1 AND unixepoch() < ?)' : '');
@@ -40,14 +40,25 @@ export async function save(db, row, state, staffCheck) {
     const appendOnly = ['consent', 'audit'].includes(collection);
     const start = appendOnly && prior ? prior.length : 0;
     if (prior && JSON.stringify(entries) === JSON.stringify(prior)) continue;
-    if (!appendOnly || !prior) {
-      batches.push(db.prepare(`DELETE FROM crm_records WHERE collection = ? AND ${gate}`).bind(collection, ...values));
+    const changed = entries.slice(start).flatMap((entry, index) => {
+      const position = start + index;
+      if (prior && JSON.stringify(entry) === JSON.stringify(prior[position])) return [];
+      return [[position, JSON.stringify(entry)]];
+    });
+    if (prior && entries.length < prior.length) {
+      batches.push(db.prepare(`DELETE FROM crm_records WHERE collection = ? AND position >= ? AND ${gate}`).bind(collection, entries.length, ...values));
     }
-    batches.push(db.prepare(`
+    if (changed.length) batches.push(db.prepare(`
       INSERT INTO crm_records (collection, position, body)
-      SELECT ?, CAST(key AS INTEGER) + ?, json(value) FROM json_each(?) WHERE ${gate}
-    `).bind(collection, start, JSON.stringify(entries.slice(start).map(entry => JSON.stringify(entry))), ...values));
+      SELECT ?, json_extract(value, '$[0]'), json(json_extract(value, '$[1]'))
+      FROM json_each(?) WHERE ${gate}
+      ON CONFLICT(collection, position) DO UPDATE SET body=excluded.body
+    `).bind(collection, JSON.stringify(changed), ...values));
   }
+  if (request) batches.push(db.prepare(`
+    INSERT INTO crm_requests (actor, request_key, fingerprint)
+    SELECT ?, ?, ? WHERE ${gate}
+  `).bind(request.actor, request.key, request.fingerprint, ...values));
   batches.push(db.prepare(`UPDATE crm_revision SET revision = revision + 1, initialized = 1 WHERE id = 1 AND ${gate}`).bind(...values));
   const results = await db.batch(batches);
   return results.at(-1).meta.changes === 1;

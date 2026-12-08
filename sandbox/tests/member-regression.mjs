@@ -56,7 +56,7 @@ const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{
 }]}));
 try {
   const crmDb = await mf.getD1Database('CRM_DB','crm');
-  for (const migration of ['0001_crm.sql', '0002_records.sql']) {
+  for (const migration of ['0001_crm.sql', '0002_records.sql', '0003_hardening.sql']) {
     for (const sql of readFileSync('admin-crm/' + migration, 'utf8').split(';').map(sql => sql.trim()).filter(Boolean)) await crmDb.prepare(sql).run();
   }
   await crmDb.prepare('INSERT INTO staff VALUES (?, ?, ?, 1)').bind('fixture-staff','staff-a','Administrator').run();
@@ -121,7 +121,7 @@ try {
   await html(root + 'communications', { cookie: cookieB, access: accessB });
   let crmState = await (await crmRequest('GET')).json();
   assert.equal(crmState.members.filter(member => member.id === 'portal:fixture-a').length, 1);
-  assert.equal((await crmRequest('POST', { revision: crmState.revision, kind: 'contact', input: {
+  assert.equal((await crmRequest('POST', { revision: crmState.revision, kind: 'contact', requestKey: crypto.randomUUID(), input: {
     id: 'portal:fixture-a', name: 'Jordan', email: 'join@example.test', sms: '+12025550188', plan: 'Community',
   }})).status, 200);
   const preferences = (body, requestOrigin = origin, cookie = cookieA) => request(root + 'communications', {

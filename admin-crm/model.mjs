@@ -1,3 +1,5 @@
+import { defaultBudget, estimate, usage } from './usage.mjs';
+
 export const channels = ['sms', 'email'];
 const fail = message => { throw new Error(message); };
 const text = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max
@@ -45,13 +47,13 @@ export function eligible(state, member, medium) {
   return Boolean(member[medium] && state.consent.findLast(row => row.member === member.id && row.channel === medium)?.allowed);
 }
 
-function enqueue(state, { medium, subject, body, ids, due, label }, actor) {
+function enqueue(state, { medium, subject, body, ids, due, label, simulateFailures = 0 }, actor) {
   if (!ids.length) fail('Choose at least one recipient.');
   const campaign = key();
   const recipientIds = [...new Set(ids)];
   for (const member of recipientIds) {
     find(state.members, member);
-    state.messages.push({ id: key(), campaign, actor, member, medium, subject, body, due, label, status: 'scheduled' });
+    state.messages.push({ id: key(), campaign, actor, member, medium, subject, body, due, label, status: 'scheduled', attempts: 0, simulateFailures });
   }
   return campaign;
 }
@@ -63,23 +65,61 @@ export function queueWelcome(state, member, medium, now, actor) {
   member.welcomePending = null;
 }
 
-export function processDue(state, now) {
-  let count = 0;
-  for (const job of state.messages) {
-    if (job.status !== 'scheduled' || job.due > now) continue;
+const pending = job => job.status === 'scheduled' || job.status === 'retry';
+export const isDue = (job, now) => pending(job) && job.due <= now;
+
+export function processDue(state, now, budget = defaultBudget) {
+  const stats = usage(state, now, budget);
+  const due = state.messages.filter(job => isDue(job, now))
+    .sort((first, second) => first.due.localeCompare(second.due)).slice(0, 25);
+  for (const job of due) {
     const recipient = find(state.members, job.member);
-    job.status = eligible(state, recipient, job.medium) ? 'simulated delivery' : 'suppressed';
+    const cost = estimate(job.medium, job.body, 1, budget).total;
+    if (!eligible(state, recipient, job.medium)) job.status = 'suppressed';
+    else if (stats.spent + cost > budget.limit && cost > 0) job.status = 'budget blocked';
+    else {
+      job.attempts = (job.attempts ?? 0) + 1;
+      if (job.attempts <= (job.simulateFailures ?? 0)) {
+        if (job.attempts < 3) {
+          job.status = 'retry';
+          job.due = new Date(Date.parse(now) + [60000, 300000][job.attempts - 1]).toISOString();
+        } else job.status = 'failed';
+      } else {
+        job.status = 'simulated delivery';
+        job.cost = cost;
+        stats.spent += cost;
+      }
+    }
     job.processedAt = now;
-    count++;
+    (job.attemptHistory ??= []).push({ at: now, status: job.status });
   }
-  return count;
+  return due.length;
+}
+
+export function campaignAudience(state, input, kind) {
+  if (kind === 'reminder') return find(state.groups, find(state.events, input.event).group).members;
+  if (input.audience === 'all') return state.members.map(member => member.id);
+  if (typeof input.audience === 'string' && input.audience.startsWith('plan:')) {
+    return state.members.filter(member => member.plan === input.audience.slice(5)).map(member => member.id);
+  }
+  if (typeof input.audience === 'string' && input.audience.startsWith('group:')) return find(state.groups, input.audience.slice(6)).members;
+  return [find(state.members, input.audience).id];
+}
+
+export function quote(state, input, kind, budget) {
+  const medium = channel(input.channel);
+  const body = text(input.body, 1200);
+  // Quote all selected recipients so later opt-ins cannot exceed the quoted cost.
+  const ids = [...new Set(campaignAudience(state, input, kind))];
+  const optedIn = ids.filter(id => eligible(state, find(state.members, id), medium)).length;
+  return { ...estimate(medium, body, ids.length, budget), optedIn };
 }
 
 export function canApply(actor, kind) {
   return Object.hasOwn(actions, kind) && Object.hasOwn(grants, actor.role) && grants[actor.role].includes(actions[kind]);
 }
 
-export function apply(state, actor, kind, input, now = new Date().toISOString()) {
+export function apply(state, actor, kind, input, now = new Date().toISOString(), budget = defaultBudget) {
   if (!canApply(actor, kind)) fail('Permission denied.');
   let target;
   switch (kind) {
@@ -152,23 +192,21 @@ export function apply(state, actor, kind, input, now = new Date().toISOString())
     case 'reminder': {
       const medium = channel(input.channel);
       const event = kind === 'reminder' ? find(state.events, input.event) : null;
-      let ids;
-      if (event) ids = find(state.groups, event.group).members;
-      else if (input.audience === 'all') ids = state.members.map(m => m.id);
-      else if (typeof input.audience === 'string' && input.audience.startsWith('plan:')) ids = state.members.filter(m => m.plan === input.audience.slice(5)).map(m => m.id);
-      else if (typeof input.audience === 'string' && input.audience.startsWith('group:')) ids = find(state.groups, input.audience.slice(6)).members;
-      else ids = [find(state.members, input.audience).id];
-      target = enqueue(state, { medium, subject: medium === 'email' ? text(input.subject, 120) : '', body: text(input.body, 1200), ids, due: input.due ? time(input.due) : now, label: event ? event.name : 'Announcement' }, actor.id);
-      processDue(state, now);
+      const ids = campaignAudience(state, input, kind);
+      const simulateFailures = input.simulateFailures ?? 0;
+      if (!Number.isInteger(simulateFailures) || simulateFailures < 0 || simulateFailures > 3) fail('Invalid simulated retry count.');
+      target = enqueue(state, { medium, subject: medium === 'email' ? text(input.subject, 120) : '', body: text(input.body, 1200), ids,
+        due: input.due ? time(input.due) : now, label: event ? event.name : 'Announcement', simulateFailures }, actor.id);
+      processDue(state, now, budget);
       break;
     }
     case 'cancel':
       target = input.campaign;
-      if (!state.messages.some(m => m.campaign === target && m.status === 'scheduled')) fail('No scheduled deliveries remain.');
-      for (const job of state.messages) if (job.campaign === target && job.status === 'scheduled') job.status = 'canceled';
+      if (!state.messages.some(m => m.campaign === target && pending(m))) fail('No scheduled deliveries remain.');
+      for (const job of state.messages) if (job.campaign === target && pending(job)) job.status = 'canceled';
       break;
     case 'run':
-      target = processDue(state, now);
+      target = processDue(state, now, budget);
       break;
   }
   state.audit.push({ actor: actor.id, kind, target, at: now });
