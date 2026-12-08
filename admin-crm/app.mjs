@@ -22,7 +22,7 @@ function contactFields(member = {}) {
   return hidden('id', member.id) + field('Display name', 'name', member.name, 'required maxlength="60"') +
     field('Fictional email', 'email', member.email, 'type="email" required') +
     field('Fictional SMS number', 'sms', member.sms, 'type="tel" required') +
-    select('Plan', 'plan', ['Community', 'Premium'].map(plan => `<option ${member.plan === plan ? 'selected' : ''}>${plan}</option>`).join(''));
+    select('Plan', 'plan', data.plans.map(plan => `<option value="${escape(plan.id)}" ${member.plan === plan.id ? 'selected' : ''}>${escape(plan.label)}</option>`).join(''));
 }
 const contacts = () => data.members.map(m => option(m.id, m.name)).join('');
 const consentStatus = (member, channel) => eligible(data, member, channel) ? 'Opted in' : 'Suppressed';
@@ -49,17 +49,18 @@ function deliveryFields(recipients) {
 }
 
 function messages() {
-  const audience = option('', 'Choose recipients') + option('all', 'All members') + option('plan:Community', 'Community plan') + option('plan:Premium', 'Premium plan') +
+  const audience = option('', 'Choose recipients') + option('all', 'All members') + data.plans.map(plan => option('plan:' + plan.id, plan.label + ' plan')).join('') +
     data.groups.map(g => option('group:' + g.id, g.name)).join('') + contacts();
   const pending = [...new Map(data.messages.filter(m => m.status === 'scheduled').map(m => [m.campaign, m])).values()];
   const history = data.messages.slice().reverse().map(m => `<li><strong>${escape(membersById(m.member))} · ${escape(m.medium.toUpperCase())}</strong><p class="detail">${escape(m.status)} · ${escape(m.label)} · ${escape(m.due)}</p>${m.subject ? '<p>' + escape(m.subject) + '</p>' : ''}<p>${escape(m.body)}</p></li>`).join('');
-  const smsRows = data.messages.filter(m => m.medium === 'sms').slice().reverse().map(m => `<li>${escape(membersById(m.member))} · ${escape(m.status)}<p>${escape(m.body)}</p></li>`).join('');
+  const smsRows = data.messages.filter(m => m.medium === 'sms').slice().reverse().map(m => `<li data-thread="${escape(m.member)}">${escape(membersById(m.member))} · ${escape(m.status)}<p>${escape(m.body)}</p></li>`).join('');
   return '<h1>Communications</h1><div class="grid">' +
     panel('Compose', '<p>Send to one member, a saved group, a plan segment, or everyone with consent.</p>' + form('send', deliveryFields(select('Recipients', 'audience', audience)), 'Queue simulated message')) +
     panel('Scheduled messages', '<p>Test scheduled delivery after it becomes due.</p>' + form('run', '', 'Process due messages') + pending.map(m => `<p>${escape(m.label)} · ${escape(m.due)}</p>` + form('cancel', hidden('campaign', m.campaign), 'Cancel scheduled delivery')).join('')) +
     panel('Event reminder', form('reminder', deliveryFields(select('Event', 'event', data.events.map(e => option(e.id, e.name)).join(''))), 'Queue simulated reminder')) +
     panel('SMS inbox', '<p>Log a fictional reply. Enter STOP to test opt-outs.</p>' +
       form('inbound', select('From member', 'member', contacts()) + field('Incoming SMS', 'body', '', 'required maxlength="500"'), 'Simulate inbound SMS') +
+      `<label>Conversation<select id="thread-filter">${option('', 'All members')}${contacts()}</select></label>` +
       '<ul class="rows">' + (smsRows || '<li>No SMS activity yet.</li>') + '</ul>') +
     '</div>' + panel('Communication history', '<ul class="rows">' + (history || '<li>No messages yet.</li>') + '</ul>');
 }
@@ -69,6 +70,7 @@ function settings() {
     panel('Custom groups', '<ul class="rows">' + data.groups.map(g => `<li>${escape(g.name)} · ${g.members.length} members</li>`).join('') + '</ul>' +
       form('group', field('Group name', 'name', '', 'required maxlength="60"') + '<fieldset><legend>Members</legend>' +
       data.members.map(m => `<label><input type="checkbox" name="members" value="${escape(m.id)}">${escape(m.name)}</label>`).join('') + '</fieldset>', 'Create group')) +
+    panel('Membership plans', form('plan', field('Plan ID', 'id', '', 'required maxlength="40"') + field('Plan name', 'label', '', 'required maxlength="60"'), 'Add plan')) +
     panel('Templates', '<ul class="rows">' + data.templates.map(t => `<li>${escape(t.name)} · ${escape(t.channel.toUpperCase())}</li>`).join('') + '</ul>' +
       form('template', field('Template name', 'name', '', 'required') + select('Channel', 'channel', channelOptions) + field('Email subject', 'subject') +
       '<label>Message<textarea name="body" required maxlength="1200"></textarea></label>', 'Save template')) +
@@ -97,6 +99,7 @@ async function refresh() {
     data = result;
   } else {
     fixtureState = JSON.parse(localStorage.getItem(storageKey) || 'null') ?? initialState();
+    fixtureState.plans ??= initialState().plans;
     data = view(fixtureState, fixtureActor);
   }
 }
@@ -122,6 +125,12 @@ content.addEventListener('input', event => {
 });
 
 content.addEventListener('change', event => {
+  if (event.target.id === 'thread-filter') {
+    content.querySelectorAll('[data-thread]').forEach(row => {
+      row.hidden = Boolean(event.target.value && row.dataset.thread !== event.target.value);
+    });
+    return;
+  }
   if (event.target.name !== 'template') return;
   const currentForm = event.target.form;
   if (!currentForm.elements.body) return;

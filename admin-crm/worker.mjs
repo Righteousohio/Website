@@ -1,10 +1,13 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { apply, canApply, grants, initialState, view } from './model.mjs';
+import { apply, canApply, grants, view } from './model.mjs';
+
+import { WorkerEntrypoint } from 'cloudflare:workers';
+import { current, save } from './store.mjs';
+import { memberRequest } from './member-service.mjs';
 
 const origin = 'https://admin-crm-dev.righteoussociety.org';
 const keySets = new Map();
 const system = { id: 'scheduled-simulator', role: 'Administrator' };
-const maxState = 500_000;
 
 function json(value, status = 200) {
   return Response.json(value, { status, headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
@@ -29,14 +32,10 @@ async function staffIdentity(request, env) {
   }
 }
 
-async function current(db) {
-  return await db.prepare('SELECT revision, body FROM rehearsal_state WHERE id = 1').first();
-}
-
 async function mutate(db, actor, kind, input, revision, identity) {
   const row = await current(db);
-  if (revision !== undefined && revision !== (row?.revision ?? 0)) return json({ error: 'State changed. Reload before retrying.' }, 409);
-  const state = row ? JSON.parse(row.body) : initialState();
+  if (revision !== undefined && revision !== row.revision) return json({ error: 'State changed. Reload before retrying.' }, 409);
+  const { state } = row;
   const at = new Date().toISOString();
   if (actor === system && !state.messages.some(m => m.status === 'scheduled' && m.due <= at)) return json({ ok: true });
   try {
@@ -44,16 +43,9 @@ async function mutate(db, actor, kind, input, revision, identity) {
   } catch (error) {
     return json({ error: error.message }, 400);
   }
-  const body = JSON.stringify(state);
-  if (body.length > maxState) return json({ error: 'Fictional rehearsal storage limit reached.' }, 409);
-  // Check staff status and revision in the same write as the mutation and audit entry.
-  const check = actor === system ? '1 = 1' : 'EXISTS (SELECT 1 FROM staff WHERE id = ? AND identity_subject = ? AND role = ? AND active = 1 AND unixepoch() < ?)';
-  const auth = actor === system ? [] : [actor.id, identity.subject, actor.role, identity.expires];
-  const result = row
-    ? await db.prepare(`UPDATE rehearsal_state SET revision = revision + 1, body = ? WHERE id = 1 AND revision = ? AND ${check}`).bind(body, row.revision, ...auth).run()
-    : await db.prepare(`INSERT OR IGNORE INTO rehearsal_state (id, revision, body) SELECT 1, 1, ? WHERE ${check}`).bind(body, ...auth).run();
-  if (!result.meta.changes) return json({ error: 'State or access changed. Reload before retrying.' }, 409);
-  return json({ revision: (row?.revision ?? 0) + 1, ...view(state, actor) });
+  const auth = actor === system ? undefined : [actor.id, identity.subject, actor.role, identity.expires];
+  if (!(await save(db, row, state, auth))) return json({ error: 'State or access changed. Reload before retrying.' }, 409);
+  return json({ revision: row.revision + 1, ...view(state, actor) });
 }
 
 export default {
@@ -66,7 +58,7 @@ export default {
     if (!actor || !Object.hasOwn(grants, actor.role)) return json({ error: 'Staff access required' }, 403);
     if (url.pathname === '/api/state' && request.method === 'GET') {
       const row = await current(env.CRM_DB);
-      return json({ revision: row?.revision ?? 0, ...view(row ? JSON.parse(row.body) : initialState(), actor) });
+      return json({ revision: row.revision, ...view(row.state, actor) });
     }
     if (url.pathname === '/api/state' && request.method === 'POST') {
       if (request.headers.get('Origin') !== origin) return json({ error: 'Same-origin request required' }, 403);
@@ -101,3 +93,11 @@ export default {
     if (env.SIMULATED_CRM_ENABLED === 'true' && env.CRM_DB) await mutate(env.CRM_DB, system, 'run', {});
   },
 };
+
+// Named service binding only. The default HTTP handler never exposes this interface.
+export class MemberCrm extends WorkerEntrypoint {
+  async fetch(request) {
+    if (this.env.SIMULATED_CRM_ENABLED !== 'true' || !this.env.CRM_DB) return json({ error: 'Unavailable' }, 404);
+    return memberRequest(this.env.CRM_DB, request);
+  }
+}

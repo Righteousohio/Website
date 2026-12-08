@@ -8,9 +8,10 @@ import road from '../public/images/fatherhood-road.webp';
 import montserrat from '@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2';
 import { digest, handleAuth0Development, readSessionDigest, type Auth0Env } from './auth0';
 import { verifyAccess } from './auth-preview';
+import { memberCommunications, preferencePage } from './member-communications';
 import { dashboard, guide, page, profile, programs, signIn, styles } from './member-ui';
 
-type Env = Auth0Env & { ACCESS_TEAM_DOMAIN?: string; ACCESS_AUDIENCE?: string };
+type Env = Auth0Env & { ACCESS_TEAM_DOMAIN?: string; ACCESS_AUDIENCE?: string; MEMBER_CRM?: Fetcher };
 type Member = { id: string; display_name: string; show_guide: number };
 const origin = 'https://members-dev.righteoussociety.org';
 const issuer = 'https://dev-y4cj5yvoh7axtj2d.us.auth0.com/';
@@ -34,7 +35,7 @@ function reply(body: BodyInit | null, status: number, type = 'text/plain; charse
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.origin !== origin) return reply('Not found.', 404);
     const principal = await verifyAccess(request, env);
@@ -86,6 +87,37 @@ export default {
       if (path === '/auth/session' && isGet) return reply(null, 302, undefined, memberRoot);
 
       const slug = path.slice(memberRoot.length);
+      if (env.MEMBER_CRM && isGet && path === memberRoot) {
+        // Reconcile first verified account entry. The Service Binding call is idempotent.
+        const crm = env.MEMBER_CRM;
+        ctx.waitUntil(memberCommunications(crm, member).catch(() => null));
+      }
+      if (path === memberRoot + 'communications' && env.MEMBER_CRM && request.method === 'POST') {
+        if (request.headers.get('Origin') !== origin) return reply('Same-origin request required.', 403);
+        if (url.search || request.headers.get('Content-Type')?.split(';')[0] !== 'application/x-www-form-urlencoded') return reply('Invalid preference request.', 400);
+        const reader = request.body?.getReader();
+        if (!reader) return reply('Invalid preference request.', 400);
+        let raw = '', bytes = 0;
+        const decoder = new TextDecoder();
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          bytes += value.byteLength;
+          if (bytes > 256) { await reader.cancel(); return reply('Preference request too large.', 413); }
+          raw += decoder.decode(value, { stream: true });
+        }
+        const fields = new URLSearchParams(raw + decoder.decode());
+        const channel = fields.get('channel');
+        const allowed = fields.get('allowed');
+        if (fields.size !== 2 || (channel !== 'sms' && channel !== 'email') || (allowed !== 'true' && allowed !== 'false')) {
+          return reply('Invalid preference request.', 400);
+        }
+        if (!(await memberCommunications(env.MEMBER_CRM, member, { channel, allowed: allowed === 'true' }))) {
+          return reply('Preference could not be saved. Confirm the fictional contact or retry.', 409);
+        }
+        return reply(null, 303, undefined, memberRoot + 'communications');
+      }
+
       if (path === memberRoot + 'profile' && request.method === 'POST') {
         if (request.headers.get('Origin') !== origin) return reply('Same-origin request required.', 403);
         if (url.search || request.headers.get('Content-Type')?.split(';')[0] !== 'application/x-www-form-urlencoded') return reply('Invalid settings request.', 400);
@@ -115,7 +147,10 @@ export default {
       }
       if (!isGet || !path.startsWith(memberRoot)) return reply('Not found.', 404);
       if (slug === '') return page('Dashboard', dashboard(member.display_name, member.show_guide === 1), issuer, slug);
-      if (slug === 'profile') return page('Profile & settings', profile(member), issuer, slug);
+      if (slug === 'profile') return page('Profile & settings', profile(member, Boolean(env.MEMBER_CRM)), issuer, slug);
+      if (slug === 'communications' && env.MEMBER_CRM) {
+        return page('Communication preferences', preferencePage(await memberCommunications(env.MEMBER_CRM, member)), issuer, 'profile');
+      }
       if (slug === 'guide') return page('THE GUIDE', guide, issuer, slug);
       const program = programs.find(([id]) => id === slug);
       if (!program) return reply('Not found.', 404);

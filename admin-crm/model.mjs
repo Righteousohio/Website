@@ -15,12 +15,13 @@ export const grants = {
 };
 
 const actions = {
-  contact: 'contact', consent: 'consent', inbound: 'dispatch', send: 'dispatch', cancel: 'dispatch',
+  plan: 'configure', contact: 'contact', consent: 'consent', inbound: 'dispatch', send: 'dispatch', cancel: 'dispatch',
   run: 'dispatch', group: 'configure', template: 'configure', welcome: 'configure', reminder: 'dispatch',
 };
 
 export function initialState() {
   return {
+    plans: [{ id: "Community", label: "Community" }, { id: "Premium", label: "Premium" }],
     members: [
       { id: 'rs-101', name: 'Jordan Reed', email: 'jordan@example.test', sms: '+12025550101', plan: 'Community' },
       { id: 'rs-102', name: 'Marcus Cole', email: 'marcus@example.test', sms: '+12025550102', plan: 'Premium' },
@@ -55,7 +56,14 @@ function enqueue(state, { medium, subject, body, ids, due, label }, actor) {
   return campaign;
 }
 
-function processDue(state, now) {
+export function queueWelcome(state, member, medium, now, actor) {
+  const welcome = state.templates.find(template => template.id === member.welcomePending && template.channel === medium);
+  if (!welcome || state.welcome !== member.welcomePending || !eligible(state, member, medium)) return;
+  enqueue(state, { medium, subject: welcome.subject, body: welcome.body, ids: [member.id], due: now, label: 'Welcome' }, actor);
+  member.welcomePending = null;
+}
+
+export function processDue(state, now) {
   let count = 0;
   for (const job of state.messages) {
     if (job.status !== 'scheduled' || job.due > now) continue;
@@ -75,6 +83,13 @@ export function apply(state, actor, kind, input, now = new Date().toISOString())
   if (!canApply(actor, kind)) fail('Permission denied.');
   let target;
   switch (kind) {
+    case 'plan': {
+      const id = text(input.id, 40);
+      if (!/^[a-zA-Z0-9-]+$/.test(id) || state.plans.some(plan => plan.id === id)) fail('Use a unique plan ID with letters, numbers, or hyphens.');
+      state.plans.push({ id, label: text(input.label, 60) });
+      target = id;
+      break;
+    }
     case 'contact': {
       const member = input.id ? find(state.members, input.id) : { id: key() };
       const email = text(input.email, 128).toLowerCase();
@@ -82,7 +97,7 @@ export function apply(state, actor, kind, input, now = new Date().toISOString())
       if (!/^[a-z0-9._%+-]+@example\.test$/.test(email) || !/^\+120255501\d{2}$/.test(sms)) fail('Use only example.test email and +1 202-555-0100–0199 demo numbers.');
       if (state.members.some(other => other.id !== member.id && (other.email === email || other.sms === sms))) fail('That fictional contact is already assigned.');
       const name = text(input.name, 60);
-      if (!['Community', 'Premium'].includes(input.plan)) fail('Choose a membership plan.');
+      find(state.plans, input.plan);
       for (const c of channels) {
         if (member[c] && member[c] !== (c === 'sms' ? sms : email)) {
           state.consent.push({ member: member.id, channel: c, allowed: false, at: now, source: 'Contact changed', version: 'demo-v1' });
@@ -102,11 +117,7 @@ export function apply(state, actor, kind, input, now = new Date().toISOString())
       if (typeof input.allowed !== 'boolean') fail('Choose a consent state.');
       state.consent.push({ member: target, channel: medium, allowed: input.allowed, at: now, source: 'Staff demo update', version: 'demo-v1' });
       const member = find(state.members, target);
-      const welcome = state.templates.find(template => template.id === member.welcomePending && template.channel === medium);
-      if (input.allowed && welcome && state.welcome === member.welcomePending) {
-        enqueue(state, { medium, subject: welcome.subject, body: welcome.body, ids: [target], due: now, label: 'Welcome' }, actor.id);
-        member.welcomePending = null;
-      }
+      if (input.allowed) queueWelcome(state, member, medium, now, actor.id);
       break;
     }
     case 'inbound': {
@@ -160,7 +171,7 @@ export function apply(state, actor, kind, input, now = new Date().toISOString())
       target = processDue(state, now);
       break;
   }
-  state.audit.unshift({ actor: actor.id, kind, target, at: now });
+  state.audit.push({ actor: actor.id, kind, target, at: now });
   return state;
 }
 
@@ -175,6 +186,7 @@ export function view(state, actor) {
     templates: allowed.includes('settings') || allowed.includes('messages') ? state.templates : [],
     events: allowed.includes('messages') ? state.events : [],
     welcome: allowed.includes('settings') ? state.welcome : null,
-    audit: allowed.includes('audit') ? state.audit : [],
+    plans: allowed.includes('directory') || allowed.includes('settings') ? state.plans : [],
+    audit: allowed.includes('audit') ? state.audit.slice().reverse() : [],
   };
 }

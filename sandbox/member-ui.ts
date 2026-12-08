@@ -46,12 +46,13 @@ ${showGuide ? `<section class="feature"><img class="guide-icon" src="/member-ass
 <section aria-labelledby="programs-title"><h2 id="programs-title">Explore the programs</h2><div class="grid">${programs.map(([slug, title, detail]) => `<a class="tile" href="${root}${slug}"><h3>${title}</h3><p>${detail}</p><span class="arrow" aria-hidden="true"></span></a>`).join('')}</div></section>`;
 }
 
-export function profile(member: { display_name: string; show_guide: number }) {
+export function profile(member: { display_name: string; show_guide: number }, hasCommunications = false) {
   return `<section class="content"><h1>Profile &amp; settings</h1><p>Use your assigned fictional profile in this preview.</p>
 <form class="settings" method="post" action="${root}profile">
 <label for="name">Display name</label><input id="name" name="name" required maxlength="48" value="${escapeHtml(member.display_name)}" autocomplete="off">
 <label class="check"><input type="checkbox" name="guide" value="1" ${member.show_guide ? 'checked' : ''}> Show THE GUIDE on my dashboard</label>
-<button class="button">Save settings</button></form></section>`;
+<button class="button">Save settings</button></form>
+${hasCommunications ? `<p><a href="${root}communications">Communication preferences</a></p>` : ''}</section>`;
 }
 
 export const guide = `<section class="content guide-content"><img class="guide-icon" src="/member-assets/guide.svg" width="200" height="200" alt=""><p class="tag">Fictional demonstration</p><h1>THE GUIDE</h1>

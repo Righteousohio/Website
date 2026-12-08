@@ -21,11 +21,16 @@ const accessB = await jwt('https://' + team, 'fixture-aud', 'access-b', {});
 const digest = async value => Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))).toString('base64url');
 const { outputFiles: [worker] } = await build({ entryPoints: ['sandbox/member-preview.ts'], bundle: true, format: 'esm', write: false,
   loader: { '.woff2': 'binary', '.webp': 'binary', '.svg': 'text', '.css': 'text' } });
+const { outputFiles: [crm] } = await build({ entryPoints: ['admin-crm/worker.mjs'], bundle: true, format: 'esm',
+  external: ['cloudflare:workers'], write: false });
+const crmOrigin = 'https://admin-crm-dev.righteoussociety.org';
+const staff = await jwt('https://' + team, 'crm-aud', 'staff-a', { amr: ['mfa'], auth_time: Math.floor(Date.now()/1000) });
 let expectedChallenge, nonce;
-const mf = new Miniflare(await convertV4MiniflareOptions({
-  modules: true, compatibilityDate: '2026-12-01', script: worker.text, d1Databases: ['DB'],
+const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{
+  name: 'member', modules: true, compatibilityDate: '2026-12-01', script: worker.text, d1Databases: ['DB'],
   bindings: { APP_ORIGIN: origin, AUTH0_ISSUER: issuer, AUTH0_DEV_ENABLED: 'true', AUTH0_CLIENT_ID: 'fixture-client',
     AUTH0_CLIENT_SECRET: 'fake-secret', ACCESS_TEAM_DOMAIN: team, ACCESS_AUDIENCE: 'fixture-aud' },
+  serviceBindings: { MEMBER_CRM: { name: 'crm', entrypoint: 'MemberCrm' } },
   outboundService: async req => {
     if (req.url === issuer + '.well-known/jwks.json' || req.url === 'https://' + team + '/cdn-cgi/access/certs') {
       return Response.json({ keys: [jwk] });
@@ -36,8 +41,30 @@ const mf = new Miniflare(await convertV4MiniflareOptions({
     const id_token = await jwt(issuer, 'fixture-client', form.get('code'), { nonce, email_verified: true });
     return Response.json({ id_token });
   },
-}));
+}, {
+  name: 'crm', modules: true, compatibilityDate: '2026-12-01', script: crm.text, d1Databases: ['CRM_DB'],
+  bindings: { SIMULATED_CRM_ENABLED: 'true', ACCESS_TEAM_DOMAIN: team, ACCESS_AUDIENCE: 'crm-aud' },
+  outboundService: () => Response.json({ keys: [jwk] }),
+}, {
+  name: 'staff-fixture', modules: true, compatibilityDate: '2026-12-01',
+  serviceBindings: { ADMIN: 'crm' },
+  script: `export default { fetch(request, env) {
+    const headers = new Headers(request.headers);
+    if (request.method === 'POST') headers.set('Origin', 'https://admin-crm-dev.righteoussociety.org');
+    return env.ADMIN.fetch(new Request(request, { headers }));
+  } };`,
+}]}));
 try {
+  const crmDb = await mf.getD1Database('CRM_DB','crm');
+  for (const migration of ['0001_crm.sql', '0002_records.sql']) {
+    for (const sql of readFileSync('admin-crm/' + migration, 'utf8').split(';').map(sql => sql.trim()).filter(Boolean)) await crmDb.prepare(sql).run();
+  }
+  await crmDb.prepare('INSERT INTO staff VALUES (?, ?, ?, 1)').bind('fixture-staff','staff-a','Administrator').run();
+  const admin = await mf.getWorker('staff-fixture');
+  const crmRequest = (method, body) => admin.fetch(crmOrigin + '/api/state', {
+    method, headers: { 'Cf-Access-Jwt-Assertion': staff, 'Content-Type': 'application/json' },
+    ...(body && { body: JSON.stringify(body) }),
+  });
   const db = await mf.getD1Database('DB');
   for (const migration of ['sandbox/migrations/0002_auth0_dev.sql', 'sandbox/member-migrations/0003_members.sql']) {
     for (const sql of readFileSync(migration, 'utf8').split(';').map(sql => sql.trim()).filter(Boolean)) await db.prepare(sql).run();
@@ -89,6 +116,25 @@ try {
   for (const slug of programs) assert.match(await html(root + slug, { cookie: cookieA }), /Back to dashboard/);
   assert.match(await html(root + 'guide', { cookie: cookieA }), /Fictional demonstration/);
   assert.match(await html(root, { cookie: cookieB, access: accessB }), /Welcome, Marcus/);
+  assert.match(await html(root + 'profile', { cookie: cookieA }), /Communication preferences/);
+  assert.match(await html(root + 'communications', { cookie: cookieA }), /No fictional contact/);
+  await html(root + 'communications', { cookie: cookieB, access: accessB });
+  let crmState = await (await crmRequest('GET')).json();
+  assert.equal(crmState.members.filter(member => member.id === 'portal:fixture-a').length, 1);
+  assert.equal((await crmRequest('POST', { revision: crmState.revision, kind: 'contact', input: {
+    id: 'portal:fixture-a', name: 'Jordan', email: 'join@example.test', sms: '+12025550188', plan: 'Community',
+  }})).status, 200);
+  const preferences = (body, requestOrigin = origin, cookie = cookieA) => request(root + 'communications', {
+    cookie, method: 'POST', headers: { Origin: requestOrigin, 'Content-Type': 'application/x-www-form-urlencoded' }, body,
+  });
+  assert.equal((await preferences('channel=sms&allowed=true','https://foreign.example')).status,403);
+  assert.equal((await preferences('channel=sms&allowed=true&id=fixture-b')).status,400);
+  assert.equal((await preferences('channel=sms&allowed=true', origin, cookieB)).status,401);
+  assert.equal((await preferences('channel=sms&allowed=true')).status,303);
+  assert.equal((await preferences('channel=sms&allowed=false')).status,303);
+  crmState = await (await crmRequest('GET')).json();
+  assert.deepEqual(crmState.consent.filter(item => item.source === 'Member account').map(item => [item.member,item.allowed]),
+    [['portal:fixture-a',true],['portal:fixture-a',false]]);
   assert.equal((await request(root + 'profile', { cookie: cookieB, access: accessA })).status, 401);
   assert.equal((await request(root + 'profile', { cookie: cookieA, access: accessB })).status, 401);
   const save = (body, requestOrigin = origin, cookie = cookieA, access = accessA) => request(root + 'profile', {

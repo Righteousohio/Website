@@ -40,18 +40,24 @@ const { publicKey, privateKey } = await generateKeyPair('RS256');
 const jwk = { ...await exportJWK(publicKey), kid: 'fixture', alg: 'RS256' };
 const issue = (sub, audience, mfa = true, age = 30) => new SignJWT({ amr: mfa ? ['mfa'] : ['pwd'], auth_time: Math.floor(Date.now()/1000) - age })
   .setProtectedHeader({ alg: 'RS256', kid: 'fixture' }).setIssuer('https://' + team).setAudience(audience).setSubject(sub).setExpirationTime('5m').sign(privateKey);
-const bundle = await build({ entryPoints: ['admin-crm/worker.mjs'], bundle: true, format: 'esm', write: false });
-const mf = new Miniflare(await convertV4MiniflareOptions({
-  modules: true, compatibilityDate: '2026-12-01', script: bundle.outputFiles[0].text,
+const bundle = await build({ entryPoints: ['admin-crm/worker.mjs'], bundle: true, format: 'esm', write: false, external: ['cloudflare:workers'] });
+const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{
+  name: 'crm', modules: true, compatibilityDate: '2026-12-01', script: bundle.outputFiles[0].text,
   d1Databases: ['CRM_DB'], bindings: { SIMULATED_CRM_ENABLED: 'true', ACCESS_TEAM_DOMAIN: team, ACCESS_AUDIENCE: 'crm' },
   outboundService: request => {
     assert.equal(request.url, 'https://' + team + '/cdn-cgi/access/certs');
     return Response.json({ keys: [jwk] });
   },
-}));
+}, {
+  name: 'member-fixture', modules: true, compatibilityDate: '2026-12-01',
+  script: 'export default { fetch(request, env) { return env.MEMBER_CRM.fetch(request); } };',
+  serviceBindings: { MEMBER_CRM: { name: 'crm', entrypoint: 'MemberCrm' } },
+}]}));
 try {
   const db = await mf.getD1Database('CRM_DB');
-  for (const sql of readFileSync('admin-crm/0001_crm.sql', 'utf8').split(';').map(x => x.trim()).filter(Boolean)) await db.prepare(sql).run();
+  for (const file of ['0001_crm.sql', '0002_records.sql']) {
+    for (const sql of readFileSync('admin-crm/' + file, 'utf8').split(';').map(x => x.trim()).filter(Boolean)) await db.prepare(sql).run();
+  }
   await db.prepare('INSERT INTO staff VALUES (?, ?, ?, 1), (?, ?, ?, 1)').bind('staff-a','sub-a','Administrator','staff-b','sub-b','Auditor').run();
   const admin = await issue('sub-a', 'crm'), auditor = await issue('sub-b', 'crm');
   const request = (token, method = 'GET', body, originHeader = origin) => mf.dispatchFetch(origin + '/api/state', {
@@ -75,7 +81,35 @@ try {
   assert.equal(limited.members.length,0);
   assert.equal(limited.messages.length,0);
   assert.equal(limited.audit.length,1);
+  assert.equal((await mf.dispatchFetch(origin + '/member', { method: 'POST' })).status, 401);
+  const bridge = await mf.getWorker('member-fixture');
+  const member = input => bridge.fetch('https://internal.crm/member', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: 'fixture-member', name: 'Invited Fixture', ...input }),
+  });
+  assert.equal((await member({})).status, 200);
+  assert.equal((await member({})).status, 200);
+  assert.equal((await member({ channel: 'sms', allowed: true })).status, 409);
+  let crm = await (await request(admin)).json();
+  assert.equal(crm.members.filter(m => m.id === 'portal:fixture-member').length, 1);
+  const send = (kind, input, revision) => request(admin,'POST',{ kind, input, revision });
+  assert.equal((await send('plan', { id: 'mentor', label: 'Mentor' }, crm.revision)).status, 200);
+  crm = await (await request(admin)).json();
+  assert.equal((await send('contact', { id: 'portal:fixture-member', name: 'Invited Fixture', email: 'invite@example.test', sms: '+12025550198', plan: 'mentor' }, crm.revision)).status, 200);
+  assert.equal((await (await member({ channel: 'sms', allowed: true })).json()).sms.allowed, true);
+  crm = await (await request(admin)).json();
+  assert.equal((await send('send', { channel: 'sms', audience: 'plan:mentor', body: 'Fixture plan message', due: new Date(Date.now()+60000).toISOString() }, crm.revision)).status, 200);
+  assert.equal((await (await member({ channel: 'sms', allowed: false })).json()).sms.allowed, false);
+  crm = await (await request(admin)).json();
+  assert.ok(crm.consent.some(record => record.member === 'portal:fixture-member' && record.source === 'Member account' && !record.allowed));
+  assert.ok(crm.messages.some(record => record.member === 'portal:fixture-member' && record.status === 'scheduled'));
+  await db.prepare("UPDATE crm_records SET body=json_set(body,'$.due',?) WHERE collection='messages' AND json_extract(body,'$.member')=?").bind('2026-01-01T00:00:00.000Z','portal:fixture-member').run();
+  assert.equal((await send('run', {}, crm.revision)).status, 200);
+  crm = await (await request(admin)).json();
+  assert.ok(crm.messages.some(record => record.member === 'portal:fixture-member' && record.status === 'suppressed'));
+  assert.ok((await db.prepare("SELECT count(*) AS total FROM crm_records WHERE collection='consent'").first()).total > 5);
+  assert.equal((await db.prepare("SELECT count(*) AS total FROM rehearsal_state").first()).total, 0);
   await db.prepare('UPDATE staff SET active=0 WHERE id=?').bind('staff-a').run();
   assert.equal((await request(admin)).status,403);
-  console.log('PASS: signed Access identity, MFA, host and origin guards, inactive staff, least privilege, D1 race protection, and durable audit');
+  console.log('PASS: signed Access identity, MFA, host and origin guards, inactive staff, least privilege, D1 race protection, and durable audit, private member binding, idempotent onboarding, consent, and dynamic plans');
 } finally { await mf.dispose(); }
