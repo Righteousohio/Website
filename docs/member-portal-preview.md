@@ -6,7 +6,7 @@ The Phase 7 Worker is isolated from the Phase 6 sign-in preview. It serves an in
 
 Use Node 22.12 or later. Run `npm ci`, `npm run sandbox:check`, and `npm run sandbox:test`. The tests run the real Worker entry points in Miniflare with isolated D1 databases and signed fictional Access and Auth0 assertions. They exercise Jordan and Marcus as distinct members. No live identity provider is contacted. Set `MEMBER_SCREENSHOTS` to a writable directory when running the member test to capture the desktop and mobile layouts with Chromium.
 
-The portal uses the existing fatherhood road photograph, Montserrat and the approved black, gold, ivory, and charcoal palette. The repository has no standalone official RS or compass files. The sign-in and dashboard use the organization name in Montserrat pending the original artwork.
+The portal uses the existing fatherhood road image, Montserrat, the shared navy, ivory, black, gold, and blue palette, and the approved working SVG assets. The Worker serves its branding files behind the existing Cloudflare Access gate.
 
 ## Identity, sessions, and account settings
 

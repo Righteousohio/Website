@@ -1,5 +1,6 @@
 ---
 import BrandMark from '../components/BrandMark.astro';
+import '../styles/interior.css';
 import SiteLayout from '../layouts/SiteLayout.astro';
 const topics = [
   { id: 'parenting', title: 'Parenting and co-parenting', prompt: 'How can I make handoffs calmer for my child?', next: 'Start with a predictable handoff routine and a short list of practical details to share with your co-parent.', href: '/playbook/', label: 'Explore the Playbook' },
@@ -11,10 +12,12 @@ const topics = [
 ];
 ---
 <SiteLayout title="THE GUIDE" description="Preview educational topics and sample questions for Righteous Society’s future fatherhood resource assistant.">
-  <section class="wrap interior guide">
+  <section class="editorial-hero"><div class="wrap">
     <p class="eyebrow">Interactive preview</p>
     <h1 class="guide-mark-heading"><BrandMark variant="guide" /> THE GUIDE</h1>
     <p class="lede">Explore sample questions about fatherhood and see where each one could lead.</p>
+  </div></section>
+  <section class="editorial-body guide-reading"><div class="wrap guide">
     <div class="notice">
       <p>This preview uses prewritten examples. It provides educational information only. For legal or medical advice about your circumstances, speak with a qualified professional.</p>
     </div>
@@ -24,7 +27,7 @@ const topics = [
         <details id={id}><summary>{title}</summary><div><h3>{prompt}</h3><p>{next}</p><a class="text-link" href={href}>{label}</a></div></details>
       ))}
     </div>
-  </section>
+  </div></section>
 </SiteLayout>
 
 <script is:inline src="/guide-topics.js" defer></script>

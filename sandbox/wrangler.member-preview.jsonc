@@ -6,7 +6,10 @@
   "workers_dev": false,
   "preview_urls": false,
   "keep_vars": true,
-  "rules": [{ "type": "Data", "globs": ["**/*.woff2", "**/*.webp"], "fallthrough": true }],
+  "rules": [
+    { "type": "Data", "globs": ["**/*.woff2", "**/*.webp"], "fallthrough": true },
+    { "type": "Text", "globs": ["**/*.svg", "**/brand-colors.css"], "fallthrough": true }
+  ],
   "d1_databases": [{
     "binding": "DB",
     "database_name": "righteous-society-member-dev",

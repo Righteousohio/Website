@@ -36,3 +36,12 @@
   .members { grid-template-columns: 13rem minmax(0, 1fr); gap: 2.5rem; padding-block-start: 3rem; }
   .member-sidebar ul { display: grid; gap: 0; }
 }
+
+/* The public member prototypes share the same colors without linking to private accounts. */
+.members .member-sidebar,.members .member-guide{background:var(--rs-navy);color:var(--rs-ivory)}
+.members .member-sidebar{border-color:var(--rs-blue)}
+.members .member-guide{border-color:var(--rs-blue);border-block-start:3px solid var(--rs-gold)}
+.members .member-preview,.members .member-card,.interior.member-intro .member-card{background:var(--rs-ivory);color:var(--rs-navy);border-color:var(--rs-blue)}
+.members .member-card :focus-visible,.interior.member-intro .member-card :focus-visible{outline-color:var(--rs-navy)}
+.members .member-card .eyebrow,.members .member-price,.interior.member-intro .member-card .text-link{color:var(--rs-navy)}
+.interior.member-intro .member-card .button-outline{color:var(--rs-navy);border-color:var(--rs-navy)}

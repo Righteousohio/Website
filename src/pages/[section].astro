@@ -1,6 +1,9 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
-import { sections } from '../content/sections';
+import BrandMark from '../components/BrandMark.astro';
+import { sections, hrefFor } from '../content/sections';
+import { pageGuides } from '../content/page-guides';
+import '../styles/interior.css';
 
 export function getStaticPaths() {
   return sections.filter(({ slug }) => slug !== 'the-guide').map((section) => ({
@@ -10,14 +13,35 @@ export function getStaticPaths() {
 }
 
 const { section } = Astro.props;
+const guide = pageGuides[section.slug];
+const next = sections.find(({ slug }) => slug === guide.next)!;
+const light = ['fatherhood-files', 'playbook', 'way-forward', 'contact'].includes(section.slug);
 ---
 <SiteLayout title={section.title} description={section.description}>
-  <section class="wrap interior">
-    <h1>{section.title}</h1>
-    <p class="lede">{section.description}</p>
-    <div class="notice">
-      <p>{section.slug === 'about' ? 'Leadership information will be added here as the site develops.' : section.slug === 'contact' ? 'Public contact email coming soon.' : 'This section is in development.'}</p>
-      <a class="text-link" href="/#resources">Explore the resource sections</a>
+  <section class:list={['editorial-hero', { 'editorial-light': light, 'editorial-story': section.slug === 'empty-chair' }]}>
+    <div class="wrap editorial-split">
+      <div>
+        <a class="editorial-home" href="/">Home</a>
+        <p class="eyebrow">{guide.label}</p>
+        <h1>{section.title}</h1>
+        <p class="editorial-lede">{section.description}</p>
+      </div>
+      <BrandMark variant={section.slug === 'about' ? 'primary' : 'compass'} class="editorial-mark" />
+    </div>
+  </section>
+  <section class="editorial-body" aria-labelledby="section-next">
+    <div class="wrap editorial-split">
+      <h2 id="section-next">{guide.heading}</h2>
+      <div class="editorial-reading">
+        {guide.notes.map((note) => <p>{note}</p>)}
+        {guide.status && <p class="editorial-status">{guide.status}</p>}
+      </div>
+    </div>
+  </section>
+  <section class="editorial-next" aria-labelledby="continue">
+    <div class="wrap editorial-split">
+      <div><p class="eyebrow">Continue exploring</p><h2 id="continue">{next.title}</h2></div>
+      <div><p>{next.description}</p><a class="button" href={hrefFor(next.slug)}>Explore {next.title}</a> <a class="editorial-home" href="/#resources">All resources</a></div>
     </div>
   </section>
 </SiteLayout>

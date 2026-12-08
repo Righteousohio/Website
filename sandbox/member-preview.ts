@@ -1,3 +1,9 @@
+import brandColors from '../src/styles/brand-colors.css';
+import lockup from '../public/brand/rs-horizontal-dark.svg';
+import monogram from '../public/brand/rs-monogram-gold.svg';
+import compass from '../public/brand/rs-compass-gold.svg';
+import guideIcon from '../public/brand/the-guide-icon.svg';
+import favicon from '../public/brand/rs-favicon.svg';
 import road from '../public/images/fatherhood-road.webp';
 import montserrat from '@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2';
 import { digest, handleAuth0Development, readSessionDigest, type Auth0Env } from './auth0';
@@ -8,6 +14,10 @@ type Env = Auth0Env & { ACCESS_TEAM_DOMAIN?: string; ACCESS_AUDIENCE?: string };
 type Member = { id: string; display_name: string; show_guide: number };
 const origin = 'https://members-dev.righteoussociety.org';
 const issuer = 'https://dev-y4cj5yvoh7axtj2d.us.auth0.com/';
+const artwork = new Map([
+  ['lockup.svg', lockup], ['monogram.svg', monogram], ['compass.svg', compass],
+  ['guide.svg', guideIcon], ['favicon.svg', favicon],
+]);
 const memberRoot = '/auth/member/';
 const activeSession = `
   SELECT m.id FROM portal_members m
@@ -37,7 +47,9 @@ export default {
     const path = url.pathname;
     const isGet = request.method === 'GET';
     if (isGet) {
-      if (path === '/member-assets/portal.css') return reply(styles, 200, 'text/css; charset=utf-8');
+      const mark = artwork.get(path.slice('/member-assets/'.length));
+      if (path.startsWith('/member-assets/') && mark) return reply(mark, 200, 'image/svg+xml');
+      if (path === '/member-assets/portal.css') return reply(brandColors + styles, 200, 'text/css; charset=utf-8');
       if (path === '/member-assets/montserrat.woff2') return reply(montserrat, 200, 'font/woff2');
       if (path === '/member-assets/road.webp') return reply(road, 200, 'image/webp');
     }

@@ -20,7 +20,7 @@ const accessA = await jwt('https://' + team, 'fixture-aud', 'access-a', {});
 const accessB = await jwt('https://' + team, 'fixture-aud', 'access-b', {});
 const digest = async value => Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))).toString('base64url');
 const { outputFiles: [worker] } = await build({ entryPoints: ['sandbox/member-preview.ts'], bundle: true, format: 'esm', write: false,
-  loader: { '.woff2': 'binary', '.webp': 'binary' } });
+  loader: { '.woff2': 'binary', '.webp': 'binary', '.svg': 'text', '.css': 'text' } });
 let expectedChallenge, nonce;
 const mf = new Miniflare(await convertV4MiniflareOptions({
   modules: true, compatibilityDate: '2026-12-01', script: worker.text, d1Databases: ['DB'],
@@ -70,6 +70,10 @@ try {
   }
   assert.equal((await request('/members/', { access: null })).status, 401);
   assert.equal((await request('/auth/register')).status, 404);
+  for (const asset of ['lockup.svg', 'monogram.svg', 'compass.svg', 'guide.svg', 'favicon.svg']) {
+    assert.equal((await request('/member-assets/' + asset, { access: null })).status, 401);
+    assert.equal((await request('/member-assets/' + asset)).headers.get('Content-Type'), 'image/svg+xml');
+  }
   assert.equal((await request('/member-assets/portal.css', { access: null })).status, 401);
   await login('unknown-subject', accessA, 403);
   await login('subject-b', accessA, 403);
@@ -156,6 +160,7 @@ try {
         ['dashboard', root, 1440, 1200, /Welcome, Jordan/],
         ['mobile', root, 390, 1050, /Welcome, Jordan/],
         ['settings', root + 'profile', 1440, 900, /Profile & settings/],
+        ['guide', root + 'guide', 390, 1050, /THE GUIDE/],
       ]) {
         await command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 500 });
         const loaded = new Promise(resolve => {
