@@ -1,0 +1,10 @@
+{
+  "name": "righteous-society-ohio-guide-dev",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {"directory": "./dist", "binding": "ASSETS", "run_worker_first": true},
+  "d1_databases": [{"binding":"GUIDE_DB","database_name":"righteous-society-guide-dev","database_id":"00000000-0000-0000-0000-000000000000"}],
+  "triggers": {"crons": ["0 * * * *"]}
+}
