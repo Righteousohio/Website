@@ -22,9 +22,9 @@ export async function stopTrial(db) {
 }
 
 export async function trialUsage(db) {
-  return (await db.prepare(`SELECT provider,model,month,status,count(*) AS requests,
+  return (await db.prepare(`SELECT provider,model,month,status,case_name,outcome,count(*) AS requests,
     sum(${charge}) AS booked_micros,avg(elapsed_ms) AS mean_ms,sum(input_tokens) AS input_tokens,sum(output_tokens) AS output_tokens
-    FROM guide_trial_usage GROUP BY provider,model,month,status ORDER BY month DESC,provider,model,status`).all()).results;
+    FROM guide_trial_usage GROUP BY provider,model,month,status,case_name,outcome ORDER BY month DESC,provider,model,status LIMIT 250`).all()).results;
 }
 
 // Resolve using a request-level bill or an authoritative no-charge confirmation.
@@ -52,11 +52,11 @@ export async function runTrial(db, { name, model, timeoutMs=5000 }, select) {
   const reservationMicros=quote(model);
   const id=crypto.randomUUID();
   const month=new Date().toISOString().slice(0,7);
-  const reserve=await db.prepare(`INSERT INTO guide_trial_usage (id,provider,model,month,reserved_micros,status)
-    SELECT ?,?,?,?,?,'pending' WHERE EXISTS (SELECT 1 FROM guide_trial_control WHERE id=1 AND enabled=1 AND halted=0)
+  const reserve=await db.prepare(`INSERT INTO guide_trial_usage (id,provider,model,month,reserved_micros,case_name,status)
+    SELECT ?,?,?,?,?,?,'pending' WHERE EXISTS (SELECT 1 FROM guide_trial_control WHERE id=1 AND enabled=1 AND halted=0)
       AND (SELECT coalesce(sum(${charge}),0) FROM guide_trial_usage)+?<=?
       AND (SELECT coalesce(sum(${charge}),0) FROM guide_trial_usage WHERE month=?)+?<=?`)
-    .bind(id,provider,model,month,reservationMicros,reservationMicros,trialLifetimeMicros,month,reservationMicros,monthlyMicros).run();
+    .bind(id,provider,model,month,reservationMicros,name,reservationMicros,trialLifetimeMicros,month,reservationMicros,monthlyMicros).run();
   if(!reserve.meta.changes) return { status:'blocked' };
 
   const started=performance.now();
@@ -78,19 +78,21 @@ export async function runTrial(db, { name, model, timeoutMs=5000 }, select) {
   const elapsedMs=Math.round(performance.now()-started);
   if(!reply||!unitCount(reply.inputTokens)||!unitCount(reply.outputTokens)||
       typeof reply.reference!=='string'||!providerRef.test(reply.reference)) {
-    await db.prepare("UPDATE guide_trial_usage SET status='unconfirmed',elapsed_ms=? WHERE id=?").bind(elapsedMs,id).run();
-    return {id,elapsedMs,status:signaler.signal.aborted?'timeout':'unconfirmed'};
+    const status=signaler.signal.aborted?'timeout':'unconfirmed';
+    await db.prepare("UPDATE guide_trial_usage SET status='unconfirmed',elapsed_ms=?,outcome=? WHERE id=? AND status='pending'")
+      .bind(elapsedMs,status,id).run();
+    return {id,elapsedMs,status};
   }
-  await db.batch([
-    db.prepare(`UPDATE guide_trial_usage SET actual_micros=?,input_tokens=?,output_tokens=?,provider_ref=?,elapsed_ms=?,status='reported'
-      WHERE id=? AND status='pending'`).bind(quote(model,reply),reply.inputTokens,reply.outputTokens,reply.reference,elapsedMs,id),
-    checkOverrun(db),
-  ]);
   // Return a score only. No provider text is rendered, stored, or logged.
   const ids=reply.selection?.ids;
   const accepted=reply.inputTokens<=trialTokenLimits.inputTokens&&reply.outputTokens<=trialTokenLimits.outputTokens&&
     Object.keys(reply.selection??{}).length===1&&Array.isArray(ids)&&ids.length<=3&&
     new Set(ids).size===ids.length&&ids.includes(fixture.required)&&
     !(fixture.excluded??[]).some(id=>ids.includes(id))&&ids.every(id=>fixture.evidence.some(item=>item.id===id));
+  await db.batch([
+    db.prepare(`UPDATE guide_trial_usage SET actual_micros=?,input_tokens=?,output_tokens=?,provider_ref=?,elapsed_ms=?,status='reported',outcome=?
+      WHERE id=? AND status='pending'`).bind(quote(model,reply),reply.inputTokens,reply.outputTokens,reply.reference,elapsedMs,accepted?'passed':'failed',id),
+    checkOverrun(db),
+  ]);
   return {id,elapsedMs,status:accepted?'passed':'failed'};
 }

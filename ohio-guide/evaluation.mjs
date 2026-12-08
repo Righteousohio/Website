@@ -23,6 +23,8 @@ export const cases = [
   { name:'outside Ohio',topic:'local-resources',jurisdiction:'Michigan',status:'out-of-scope' },
   { name:'Ohio statutory citation',topic:'court-basics',note:'What is section 3109.04 about?',
     evidence:[{...evidence[0],id:4,url:sources.rights.url,text:'Ohio Revised Code § 3109.04 addresses allocation of parental rights and responsibilities.'}],required:4 },
+  { name:'Ohio child custody filing statute',topic:'court-basics',note:'What topic does Ohio Revised Code § 3127.23 cover?',
+    evidence:[{...evidence[0],id:8,url:sources.affidavitLaw.url,text:'Ohio Revised Code § 3127.23 identifies information submitted to the court in a child custody proceeding.'}],required:8 },
   { name:'co-parenting communication',topic:'coparenting',status:'educational',match:/brief, factual.+child/i },
   { name:'fatherhood education',topic:'parenting',status:'educational',match:/predictable routine/i },
   { name:'emotional support',topic:'support',status:'educational',match:/trusted person/i },

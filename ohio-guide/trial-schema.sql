@@ -8,6 +8,8 @@ INSERT OR IGNORE INTO guide_trial_control (id) VALUES (1);
 CREATE TABLE guide_trial_usage (
   id TEXT PRIMARY KEY,
   provider TEXT NOT NULL,
+  case_name TEXT NOT NULL DEFAULT '',
+  outcome TEXT,
   model TEXT NOT NULL,
   month TEXT NOT NULL,
   reserved_micros INTEGER NOT NULL CHECK (reserved_micros>0),
@@ -20,3 +22,9 @@ CREATE TABLE guide_trial_usage (
   UNIQUE(provider,provider_ref)
 );
 CREATE INDEX guide_trial_month ON guide_trial_usage(month);
+
+CREATE TABLE guide_trial_staff (
+  subject TEXT PRIMARY KEY,
+  role TEXT NOT NULL CHECK (role IN ('reviewer','operator')),
+  active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1))
+);

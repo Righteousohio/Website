@@ -272,6 +272,8 @@ const followUp = [
   ['Perry','court','Perry County Probate and Juvenile Court','https://perrycountyohio.gov/law-courts/perry-county-ohio-probate-and-juvenile-court/'],
   ['Putnam','court','Putnam County Court of Common Pleas','https://putnamcountyohio.gov/courts/common-pleas-court/'],
   ['Crawford','court','Crawford County Common Pleas Court local rules index','https://crawfordcocpcourt.org/local-court-rules/'],
+  ['Clark','court','Clark County Clerk of Courts · domestic divisions contact','https://www.clarkcountyohio.gov/93/Clerk-of-Courts'],
+  ['Paulding','court','Paulding County Probate/Juvenile Court · official navigation','https://www.pauldingjuvenilecourt.com/probate-court/'],
 ].map(([county,category,label,url],index)=>({
   county,category,label,url,state:'verified',http:200,checked:'2026-12-08',
   id:'audit-f9'+(index+1).toString(16).padStart(14,'0'),
