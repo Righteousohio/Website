@@ -2,10 +2,13 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { answer, counties, sources, topics } from './catalog.mjs';
 import { fixtures, fixtureFindings } from './fixtures.mjs';
 
+import { blockedSources, refreshDue, retrieve, seedTargets, suggestedExcerpts } from './retrieval.mjs';
+import { registry, sourceAction } from './retrieval-admin.mjs';
+import { answerFromEvidence, candidates, settingsFor, simulatedReplyMicros } from './providers.mjs';
+
 const origin = 'https://guide-dev.righteoussociety.org';
 const keys = new Map();
 const maxBody = 16384;
-const limits = { replies: 20, monthlyMicros: 25_000_000, simulatedReplyMicros: 10000 };
 const json = (value, status = 200) => Response.json(value, { status, headers: {
   'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
 } });
@@ -57,7 +60,18 @@ async function staffRoutes(request, url, env, person, input, now) {
       db.prepare('SELECT source_id,version_id,reviewer,created FROM guide_publications ORDER BY id DESC LIMIT 100'),
       db.prepare('SELECT month,count(*) AS replies,sum(cost_micros) AS reserved_micros FROM guide_usage GROUP BY month ORDER BY month DESC LIMIT 12'),
     ]);
-    return json({ versions:versions.results, publications:publications.results, usage:usage.results, enabled:await published(db), limits });
+    const [targets, passages, modelEvents] = await Promise.all([
+      registry(db),
+      db.prepare('SELECT rowid AS id,source_id,topic,text,editor,reviewer,verified_at FROM guide_passages ORDER BY rowid DESC LIMIT 100').all(),
+      db.prepare('SELECT requested_model,adapter,outcome,count(*) AS count,round(avg(elapsed_ms)) AS mean_ms FROM guide_model_events GROUP BY requested_model,adapter,outcome LIMIT 40').all(),
+    ]);
+    return json({ versions:versions.results, publications:publications.results, usage:usage.results, enabled:await published(db),
+      targets, passages:passages.results, modelEvents:modelEvents.results, settings:await settingsFor(db), candidates });
+  }
+  if (request.method==='GET' && url.pathname==='/api/admin/source') {
+    const item=await db.prepare(`SELECT t.url,f.sha,f.text,f.status,f.retrieved,f.checked FROM guide_fetch_state f
+      JOIN guide_crawl_targets t ON t.id=f.source_id WHERE t.id=?`).bind(url.searchParams.get('id')).first();
+    return item?json({...item,text:item.text.slice(0,16000),suggestions:suggestedExcerpts(item.text)}):json({error:'Source snapshot unavailable.'},404);
   }
   if (url.pathname !== '/api/admin' || request.method !== 'POST' || !input) return json({ error:'Unavailable' },404);
   if (input.action === 'draft' && person.role === 'editor' && Object.hasOwn(sources,input.source) && typeof input.enabled === 'boolean') {
@@ -80,7 +94,8 @@ async function staffRoutes(request, url, env, person, input, now) {
     `).bind(person.key,now,input.version,person.key).run();
     return result.meta.changes ? json({ ok:true }) : json({ error:'No previously published version.' },409);
   }
-  return json({ error:'Action not permitted.' },403);
+  const status=await sourceAction(db,input,person,now,env.GUIDE_SOURCE_FETCH==='true');
+  return status<300?json({ok:true},status):json({error:'Source or model action unavailable.'},status);
 }
 
 async function upload(request, env, person, now) {
@@ -102,7 +117,13 @@ async function upload(request, env, person, now) {
     SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM guide_fixtures WHERE owner=? AND expires>?) < 3
   `).bind(id,person.key,file,encoded,now+86400,person.key,now).run();
   if (!result.meta.changes) return json({ error:'Fictional sample quota reached.' },429);
-  return json({ id, ...fixtureFindings, review:answer({topic:'paperwork'},await published(db),now*1000) },201);
+  if(env.GUIDE_SOURCE_FETCH==='true') {
+    await seedTargets(db);
+    await refreshDue(db,now,undefined,'paperwork','');
+  }
+  const blocked=await blockedSources(db,now);
+  const enabled=(await published(db)).filter(source=>!blocked.has(source));
+  return json({ id, ...fixtureFindings, review:answer({topic:'paperwork'},enabled,now*1000) },201);
 }
 
 export default {
@@ -141,17 +162,35 @@ export default {
       if (!input || typeof input.topic !== 'string' || typeof input.county !== 'string' || typeof input.jurisdiction !== 'string' ||
           typeof input.note !== 'string' || input.note.length > 400 || (input.county && !counties.includes(input.county)) ||
           Object.keys(input).some(key => !['topic','county','jurisdiction','note'].includes(key))) return json({error:'Invalid topic request.'},400);
-      const result = answer(input,await published(env.GUIDE_DB),now*1000);
-      // Emergency referrals and safety fallbacks are never gated by a usage quota.
-      if (result.status !== 'educational') return json(result);
-      const month = new Date(now*1000).toISOString().slice(0,7);
-      const reserve = await env.GUIDE_DB.prepare(`
+      const db=env.GUIDE_DB;
+      const enabled=await published(db);
+      const preliminary=answer(input,enabled,now*1000);
+      // Screen before any live retrieval or inference. Crisis and scope refusals never use an adapter.
+      if (!['educational','coverage-gap'].includes(preliminary.status)) return json(preliminary);
+      if(env.GUIDE_SOURCE_FETCH==='true') {
+        await seedTargets(db);
+        await refreshDue(db,now,undefined,input.topic,input.county);
+      }
+      const blocked=await blockedSources(db,now);
+      const fallback=answer(input,enabled.filter(id=>!blocked.has(id)),now*1000);
+      const eligibleTopic=['court-basics','local-resources','paperwork','parenting','coparenting'].includes(input.topic);
+      const evidence=eligibleTopic?(await retrieve(db,{topic:input.topic,county:input.county,query:input.note},now))
+        .filter(row=>!Object.hasOwn(sources,row.source_id)||enabled.includes(row.source_id)):[];
+      if(fallback.status!=='educational'&&!evidence.length) return json(fallback);
+      const settings=await settingsFor(db);
+      const month=new Date(now*1000).toISOString().slice(0,7);
+      const event=crypto.randomUUID();
+      const reserve=await db.prepare(`
         INSERT INTO guide_usage(id,owner,month,cost_micros)
         SELECT ?,?,?,? WHERE (SELECT count(*) FROM guide_usage WHERE owner=? AND month=?)<?
         AND (SELECT coalesce(sum(cost_micros),0) FROM guide_usage WHERE month=?) + ? <= ?
-      `).bind(crypto.randomUUID(),person.key,month,limits.simulatedReplyMicros,person.key,month,limits.replies,
-        month,limits.simulatedReplyMicros,limits.monthlyMicros).run();
-      return reserve.meta.changes ? json(result) : json({error:'The simulated usage allowance has been reached.'},429);
+      `).bind(event,person.key,month,simulatedReplyMicros,person.key,month,settings.replies,
+        month,simulatedReplyMicros,settings.monthly_micros).run();
+      if(!reserve.meta.changes) return json({error:'The simulated usage allowance has been reached.'},429);
+      const { result,observation }=await answerFromEvidence(input,evidence,settings);
+      if(observation) await db.prepare('INSERT INTO guide_model_events VALUES (?,?,?,?,?,?)')
+        .bind(event,observation.requested,observation.adapter,observation.elapsed,observation.outcome,now).run();
+      return json(result?{...result,legalDisclaimer:fallback.legalDisclaimer??result.legalDisclaimer}:fallback);
     }
     if (url.pathname === '/api/role' && method === 'GET') return json({ role:person.role, topics });
     if (method !== 'GET' || url.pathname.startsWith('/api/')) return json({error:'Unavailable'},404);
@@ -165,7 +204,15 @@ export default {
   },
   async scheduled(_event, env) {
     if (env.GUIDE_DEMO_ENABLED === 'true' && env.GUIDE_DB) {
-      await env.GUIDE_DB.prepare('DELETE FROM guide_fixtures WHERE expires<=?').bind(Math.floor(Date.now()/1000)).run();
+      const now=Math.floor(Date.now()/1000);
+      await env.GUIDE_DB.batch([
+        env.GUIDE_DB.prepare('DELETE FROM guide_fixtures WHERE expires<=?').bind(now),
+        env.GUIDE_DB.prepare('DELETE FROM guide_model_events WHERE created<?').bind(now-90*86400),
+      ]);
+      if(env.GUIDE_SOURCE_FETCH==='true') {
+        await seedTargets(env.GUIDE_DB);
+        await refreshDue(env.GUIDE_DB,now);
+      }
     }
   },
 };

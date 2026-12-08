@@ -47,7 +47,10 @@ const mf=new Miniflare(convertV4MiniflareOptions({
 }));
 try {
   const db=await mf.getD1Database('GUIDE_DB');
-  for(const sql of readFileSync('ohio-guide/schema.sql','utf8').split(';').map(x=>x.trim()).filter(Boolean)) await db.prepare(sql).run();
+  for (const file of ['schema.sql','retrieval-schema.sql']) {
+    const statements=readFileSync('ohio-guide/'+file,'utf8').split(/;(?=\s*(?:CREATE|$))/).map(x=>x.trim()).filter(Boolean);
+    for(const statement of statements) await db.prepare(statement).run();
+  }
   for(const [id,role] of [['a','member'],['b','member'],['editor','editor'],['reviewer','reviewer']]) {
     await db.prepare('INSERT INTO guide_people VALUES (?,?,?,1)').bind(id,'owner-'+id,role).run();
   }

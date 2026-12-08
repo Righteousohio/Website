@@ -1,4 +1,6 @@
 import { answer, counties, legalDisclaimer, sources, topics } from './catalog.mjs';
+import { countyCandidates } from './county-candidates.mjs';
+import { candidates, defaults } from './providers.mjs';
 import { fixtures, fixtureFindings } from './fixtures.mjs';
 
 const cloud = location.origin === 'https://guide-dev.righteoussociety.org';
@@ -8,7 +10,7 @@ const status = document.querySelector('#status');
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 const options = list => list.map(([key,label]) => `<option value="${escape(key)}">${escape(label)}</option>`).join('');
 const checked = Object.keys(sources);
-const rehearsal = { versions:[], publications:[], files:[] };
+const rehearsal = { versions:[], publications:[], files:[], settings:{...defaults} };
 let active = 'guide', role = 'rehearsal';
 
 async function call(path, options = {}) {
@@ -56,16 +58,38 @@ async function listFiles() {
 }
 async function admin() {
   const data = cloud ? await call('/api/admin') : { ...rehearsal, enabled:approvals(), usage:[] };
+  const settings=data.settings??defaults;
+  const modelOptions=selected=>[['mock',{label:'Offline simulator'}],...Object.entries(candidates)].map(([id,item])=>
+    `<option value="${id}" ${id===selected?'selected':''}>${escape(item.label)}</option>`).join('');
+  const models=`<p>Candidate routing is recorded for evaluation. This build only executes the offline adapter.</p>
+   <form data-form="model-settings"><label>Routine model<select name="routine">${modelOptions(settings.routine)}</select></label>
+   <label>Document model<select name="complex">${modelOptions(settings.complex)}</select></label>
+   <label>Replies per member / month<input name="replies" type="number" min="1" max="100" value="${settings.replies}" required></label>
+   <label>Monthly ceiling in USD<input name="monthly" type="number" min="0" max="20" step=".01" value="${settings.monthly_micros/1e6}" required></label>
+   <button>Save evaluation policy</button></form>`;
   const canDraft = role === 'editor' || role === 'rehearsal';
   const canPublish = role === 'reviewer' || role === 'rehearsal';
   const table = Object.entries(sources).map(([id,item]) => `<li><strong>${escape(item.title)}</strong><p>${data.enabled.includes(id) ? 'Available for retrieval' : 'Disabled'} · checked ${item.verified} · recheck by ${item.recheck}</p></li>`).join('');
   const versions = data.versions.map(version => `<li>Version ${version.id} · ${escape(sources[version.source_id]?.title)} · ${version.enabled ? 'Enable' : 'Disable'} ${canPublish ? `<button data-publish="${version.id}" type="button">Publish</button> <button class="secondary" data-rollback="${version.id}" type="button">Restore published version</button>` : ''}</li>`).join('');
+  const targets=(data.targets??[]).map(item=>`<li><p>${escape(item.url)} · ${escape(item.county||'Statewide')} · ${escape(item.state)} · ${escape(item.status||'Unchecked')}${item.sha&&!item.reviewed?' · Review needed':''}</p>
+    ${item.sha?`<button type="button" class="secondary" data-source-action="snapshot" data-source-id="${escape(item.id)}">Inspect snapshot</button>`:''}
+    ${item.state==='active'?`<button type="button" class="secondary" data-source-action="source-refresh" data-source-id="${escape(item.id)}">Check source</button>`:''}
+    ${canPublish?`<button type="button" data-source-action="${item.state==='active'?'source-remove':'source-approve'}" data-source-id="${escape(item.id)}">${item.state==='active'?'Remove':'Approve'}</button>`:''}</li>`).join('');
+  const propose=`<form data-form="source-propose"><label>Allowlisted source URL<input name="url" type="url" list="court-candidates" required></label><datalist id="court-candidates">${options(countyCandidates.map(item=>[item.url,item.label]))}</datalist>
+    <label>County<select name="county">${options([['','Statewide'],...counties.map(x=>[x,x])])}</select></label><button>Propose source</button></form>`;
+  const passages=(data.passages??[]).map(row=>`<li><p>${escape(row.text)}</p><p>${row.reviewer?'Published':'Awaiting review'}</p>
+    ${canPublish&&!row.reviewer?`<button type="button" data-source-action="passage-publish" data-source-id="${row.id}">Publish excerpt</button>`:''}</li>`).join('');
   return '<div class="grid">' + panel('Source registry', `<ul>${table}</ul>`) +
     panel('Review and publish', `<p>${cloud ? 'Publishing requires a separate reviewer with verified MFA.' : 'Review mode simulates distinct editor and reviewer actions. Changes reset when this page reloads.'}</p>
     ${canDraft ? `<form data-form="draft"><label>Source<select name="source">${options(Object.entries(sources).map(([id,item])=>[id,item.title]))}</select></label><label>Draft change<select name="enabled"><option value="false">Disable source</option><option value="true">Enable source</option></select></label><button>Draft change</button></form>` : ''}
     <ul>${versions}</ul>`) + panel('Usage and coverage', `<p>88 Ohio counties are selectable. Franklin has a verified court link. County-specific procedures require review.</p>
-    <p>Simulated spending ceiling: $25/month. Member allowance: 20 educational replies/month in the Worker.</p>
-    <ul>${data.usage.map(row=>`<li>${escape(row.month)} · ${row.replies} replies · $${(row.reserved_micros/1e6).toFixed(2)} simulated</li>`).join('')}</ul>`) + '</div>';
+    <p>Simulated ceiling: $${(settings.monthly_micros/1e6).toFixed(2)}/month. Member allowance: ${settings.replies} replies/month.</p>
+    <ul>${(data.modelEvents??[]).map(row=>`<li>${escape(row.requested_model)} · ${escape(row.adapter)} · ${escape(row.outcome)} · ${row.count} calls · ${row.mean_ms} ms mean</li>`).join('')}</ul>
+    <ul>${data.usage.map(row=>`<li>${escape(row.month)} · ${row.replies} replies · $${(row.reserved_micros/1e6).toFixed(2)} simulated</li>`).join('')}</ul>`)
+    + (canPublish?panel('Model evaluation and limits',models):'')
+    + (cloud?panel('Approved web retrieval',`${canDraft?propose:''}<ul>${targets}</ul><div id="source-snapshot"></div>`)
+      + panel('Indexed excerpts',`<ul>${passages}</ul>`):'')
+    + '</div>';
 }
 async function render() {
   const entries = role === 'member' ? [['guide','Educational guidance'],['paperwork','Court paperwork']]
@@ -82,6 +106,9 @@ nav.addEventListener('click', async event => {
   status.textContent='';
   try { await render(); document.querySelector('#main').focus(); }
   catch (error) { status.textContent=error.message; }
+});
+workspace.addEventListener('change', event=>{
+  if(event.target.name==='suggestion'&&event.target.value)event.target.form.elements.text.value=event.target.value;
 });
 workspace.addEventListener('submit', async event => {
   event.preventDefault();
@@ -107,6 +134,15 @@ workspace.addEventListener('submit', async event => {
       }
       renderResult({...result.review, lines:[result.form,...result.warnings,...result.review.lines]});
       await listFiles();
+    } else if (kind==='model-settings') {
+      const policy={routine:data.get('routine'),complex:data.get('complex'),replies:Number(data.get('replies')),
+        monthly_micros:Math.round(Number(data.get('monthly'))*1e6)};
+      if (cloud) await post('/api/admin',{action:kind,...policy});
+      else rehearsal.settings=policy;
+      await render();status.textContent='Evaluation settings saved. Provider calls remain disabled.';
+    } else if (kind==='source-propose' || kind==='passage-draft') {
+      await post('/api/admin',{action:kind,...Object.fromEntries(data)});
+      await render();status.textContent='Awaiting independent review.';
     } else if (kind==='draft') {
       const source=String(data.get('source')),enabled=data.get('enabled')==='true';
       if (cloud) await post('/api/admin',{action:'draft',source,enabled});
@@ -119,7 +155,19 @@ workspace.addEventListener('submit', async event => {
 workspace.addEventListener('click',async event=>{
   const { publish, rollback, delete:id }=event.target.dataset;
   try {
-    if (id) {
+    const action=event.target.dataset.sourceAction;
+    if(action==='snapshot') {
+      const key=event.target.dataset.sourceId;
+      const record=await call('/api/admin/source?id='+encodeURIComponent(key));
+      document.querySelector('#source-snapshot').innerHTML=`<h3>Fetched public text</h3><p>${escape(record.text||'This source has metadata only.')}</p>
+       ${role==='editor'&&record.text?`<form data-form="passage-draft"><input type="hidden" name="id" value="${escape(key)}"><input type="hidden" name="sha" value="${escape(record.sha)}">
+       <label>Topic<select name="topic">${options(Object.entries(topics))}</select></label>
+       <label>Suggested passage<select name="suggestion"><option value="">Write or paste a passage</option>${options(record.suggestions.map(line=>[line,line]))}</select></label>
+       <label>Exact excerpt<textarea name="text" maxlength="900" required></textarea></label><button>Draft excerpt</button></form>`:''}`;
+    } else if (action) {
+      await post('/api/admin',{action,id:action==='passage-publish'?Number(event.target.dataset.sourceId):event.target.dataset.sourceId});
+      await render();status.textContent='Source action recorded.';
+    } else if (id) {
       if (cloud) await call('/api/fixture/'+encodeURIComponent(id),{method:'DELETE'});
       else rehearsal.files=rehearsal.files.filter(item=>item.id!==id);
       await listFiles();status.textContent='Sample deleted.';
