@@ -5,7 +5,11 @@
   "workers_dev": false,
   "preview_urls": false,
   "keep_vars": true,
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "muddy-wave-9c47.cloudflareaccess.com",
+    "TRIAL_ACCESS_AUDIENCE": "c64064dbd1707ae96cf47a3267f65d3b939371ca8d7cebb16a7bbfa8ab279520"
+  },
   "d1_databases": [
-    {"binding":"TRIAL_DB","database_name":"righteous-society-guide-ai-trial","database_id":"00000000-0000-0000-0000-000000000000"}
+    {"binding":"TRIAL_DB","database_name":"righteous-society-guide-ai-trial","database_id":"a8d6197b-0f75-431b-be4e-37407b20e486"}
   ]
 }
